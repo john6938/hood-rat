@@ -21,10 +21,10 @@ An LR answers one question: *how much more probable is the linguistic evidence i
   - ⚠ caution;
   - ✕ incompatible;
   - ↻ needs review.
-- **Explanation level**: the Decision view has an Intro / Intermediate / Advanced switch above each decision's explanation. It changes only that explanation (and which level the drawer highlights); every other view shows the same information at all levels.
+- **Explanations**: each decision shows a **Lay explanation** (plain language) and, below it, a **Technical explanation** (method, computation, formulas and sources). There is no level switch: both are always shown.
 - **View tabs**: eight views of the same system. Choose **+ view** in the selector next to the tabs to show two views side by side.
 - **Selected strip**: the current selection, with **Inspect in** links to the other views that show it.
-- **Explanation drawer**: opens from the ⓘ button on any option and shows its full knowledge-base entry at all three levels, with references.
+- **Explanation drawer**: opens from the ⓘ button on any option and shows its full knowledge-base entry (lay and technical explanation, formula, assumptions, advantages, limitations), with references.
 - **Citations and the References page**: every author–year citation in the interface (for example “Ishihara (2017)”) is a link. It opens the References page (also in the footer of the sidebar) at that work, highlighted. The page lists every work in APA (7th edition) style, with a link to the work itself through its DOI where it has one, otherwise to the publisher or archive; “free copy” marks an openly available version.
 
 ## Data modes: never confused

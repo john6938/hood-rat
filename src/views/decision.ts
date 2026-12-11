@@ -1,13 +1,13 @@
 /** Decision view: the current decision's question, options, parameters and compatibility feedback. */
-import { prose } from '../ui/cite';
-import { applySuggestion, choose, resetDecision, setDecision, setLevel, setNote, setParam, state } from '../app/store';
+import { explanation, prose } from '../ui/cite';
+import { applySuggestion, choose, resetDecision, setDecision, setNote, setParam, state } from '../app/store';
 import { openDrawer } from '../app/ui';
 import { DECISION_BY_ID, DECISIONS, STAGES } from '../kb/decisions';
 import { param } from '../kb/params';
 import type { OptionDef, ParamDef } from '../kb/types';
 import { applicability, type Finding } from '../rules/engine';
 import { h, icon } from '../ui/dom';
-import { type ViewCtx, lv } from './context';
+import type { ViewCtx } from './context';
 
 export const STATUS_LABEL = { executable: 'Executable', simulated: 'Simulation only', described: 'Described only' } as const;
 const STATUS_TIP = {
@@ -66,10 +66,7 @@ export function renderDecision(c: ViewCtx): HTMLElement {
         h('span', { class: `req req-${def.requirement}`, 'data-tip': def.requirement === 'required' ? 'The system is incomplete without this decision.' : 'May be left empty; leaving it empty is itself a choice.' }, def.requirement === 'required' ? 'Required' : 'Optional'),
         def.select === 'multi' ? h('span', { class: 'req', 'data-tip': groups.length > 1 ? 'Choose one option per group.' : 'Choose one or more.' }, groups.length > 1 ? 'One per group' : 'Choose one or more') : null,
         h('button', { class: 'link-btn', onclick: () => openDrawer(def.id) }, icon('book', 14), ' Learn the concept'))),
-    h('div', { class: 'explain-level' },
-      h('div', { class: 'segmented levels', role: 'group', 'aria-label': 'Explanation level' },
-        (['intro', 'intermediate', 'advanced'] as const).map((l) => h('button', { class: c.level === l ? 'on' : '', 'aria-pressed': String(c.level === l), 'data-tip': { intro: 'Plain-language explanation', intermediate: 'Methodological and computational detail', advanced: 'Mathematical, statistical and forensic detail' }[l], onclick: () => setLevel(l) }, { intro: 'Intro', intermediate: 'Intermediate', advanced: 'Advanced' }[l]))),
-      h('p', { class: 'lead' }, prose(lv(def.explain, c.level)))),
+    explanation(def.explain, { lead: true }),
     inapp.length ? h('div', { class: 'finding finding-review', role: 'alert' }, h('span', { class: 'finding-icon' }, icon('review', 16)),
       h('div', null, h('div', { class: 'finding-title' }, h('span', { class: 'finding-sev' }, 'Needs review'), ' An earlier change affected this decision'), inapp.map((i) => h('p', null, `“${DECISION_BY_ID[i.decision].options.find((o) => o.id === i.option)?.name}”: ${i.reason}`)))) : null,
     groups.map((g) => h('fieldset', { class: 'options' }, h('legend', { class: g ? 'group-legend' : 'visually-hidden' }, g || def.title), def.options.filter((o) => (o.group ?? '') === g).map(optionCard))),

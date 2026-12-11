@@ -12,7 +12,7 @@ import { loadBuiltinCorpus } from '../corpus/builtin';
 import { DECISION_BY_ID } from '../kb/decisions';
 import { GLOSSARY } from '../kb/concepts';
 import { apaSegments, doiUrl, REFERENCES, type Reference } from '../kb/references';
-import { citeList, prose } from './cite';
+import { citeList, explanation, prose } from './cite';
 import { statusChip } from '../views/decision';
 import { download, fmtInt, h, icon, slug } from './dom';
 import { tex } from './math';
@@ -21,14 +21,13 @@ import { tex } from './math';
 export function renderDrawer(): HTMLElement | null {
   if (!ui.drawer) return null;
   const d = DECISION_BY_ID[ui.drawer.decision], o = ui.drawer.option ? d.options.find((x) => x.id === ui.drawer!.option) : undefined;
-  const level = state.level;
   const list = (title: string, xs?: string[]) => (xs?.length ? [h('h4', null, title), h('ul', null, xs.map((x) => h('li', null, prose(x))))] : null);
   const body = o ? [
     h('div', { class: 'eyebrow' }, `Decision ${d.num} · ${d.title}`),
     h('h2', { id: 'drawer-title' }, o.name, ' ', statusChip(o.status)),
     o.aka?.length ? h('p', { class: 'small muted' }, `Also called: ${o.aka.join(', ')}`) : null,
     h('p', { class: 'lead' }, o.short),
-    h('div', { class: 'levels' }, (['intro', 'intermediate', 'advanced'] as const).map((l) => h('div', { class: `lvl ${l === level ? 'on' : ''}` }, h('div', { class: 'label-caps' }, { intro: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' }[l]), h('p', null, prose(o.explain[l]))))),
+    explanation(o.explain),
     o.formula?.length ? [h('h4', null, 'Formula'), o.formula.map((f) => [tex(f.tex, true), f.caption ? h('p', { class: 'small' }, f.caption) : null, f.vars?.length ? h('dl', { class: 'vars' }, f.vars.flatMap(([s, m]) => [h('dt', null, tex(s)), h('dd', null, m)])) : null])] : null,
     o.example ? [h('h4', null, 'Example'), h('pre', { class: 'code' }, o.example)] : null,
     list('Assumptions', o.assumptions), list('Advantages', o.pros), list('Limitations', o.cons),
@@ -39,7 +38,7 @@ export function renderDrawer(): HTMLElement | null {
     h('div', { class: 'eyebrow' }, `Decision ${d.num}`),
     h('h2', { id: 'drawer-title' }, d.title),
     h('p', { class: 'lead' }, d.question),
-    h('div', { class: 'levels' }, (['intro', 'intermediate', 'advanced'] as const).map((l) => h('div', { class: `lvl ${l === level ? 'on' : ''}` }, h('div', { class: 'label-caps' }, { intro: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' }[l]), h('p', null, prose(d.explain[l]))))),
+    explanation(d.explain),
     h('h4', null, 'Options'), h('ul', null, d.options.map((x) => h('li', null, h('strong', null, x.name), ' — ', prose(x.short), ' ', statusChip(x.status)))),
     d.refs?.length ? [h('h4', null, 'References'), h('p', { class: 'cites' }, citeList(d.refs))] : null,
   ];

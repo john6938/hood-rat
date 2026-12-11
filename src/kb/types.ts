@@ -7,9 +7,9 @@ import type { Config, DecisionId, ParamValue } from '../config/schema';
  */
 export type ImplStatus = 'described' | 'simulated' | 'executable';
 
-export type Level = 'intro' | 'intermediate' | 'advanced';
 
-export interface Explanation { intro: string; intermediate: string; advanced: string }
+/** Two explanations shown together: a plain-language one and a technical one (paragraphs). */
+export interface Explanation { lay: string; technical: string[] }
 
 export interface Formula {
   /** KaTeX source. */

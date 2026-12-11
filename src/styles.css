@@ -371,14 +371,6 @@ td.ratebars { display: table-cell; }
 .drawer { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; background: var(--panel); border: 2px solid var(--primary-line); border-radius: var(--radius); padding: 16px 18px; font-size: 13.5px; }
 .drawer-close { float: right; margin: -6px -8px 0 0; }
 .drawer h2 { font-size: 18px; }
-.drawer .levels { display: grid; gap: 8px; margin: 10px 0; }
-.explain-level { margin: 6px 0 12px; }
-.explain-level .segmented { margin-bottom: 8px; }
-.explain-level .lead { margin: 0; }
-.lvl { padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); }
-.lvl:not(.on) { opacity: .7; }
-.lvl.on { border-color: var(--primary-line); opacity: 1; }
-.lvl p { margin: 4px 0 0; }
 .refs { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
 .ref { padding-left: 14px; text-indent: -14px; }
 .refs-full { gap: 10px; font-size: 13px; }
@@ -447,3 +439,12 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .6); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { .decision-link.active, .option.on, .chip.on, .segmented button.on, .view-tabs button.on { outline: 2px solid Highlight; } }
+
+/* Lay and technical explanations, shown together */
+.explain { display: grid; gap: 10px; margin: 6px 0 14px; }
+.explain-part { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); }
+.explain-part h4 { margin: 0 0 4px; }
+.explain-part p { margin: 4px 0 0; }
+.explain-lay { border-left: 3px solid var(--primary); }
+.explain-tech { border-left: 3px solid var(--border-2); }
+.explain-tech p { font-size: 13.5px; }

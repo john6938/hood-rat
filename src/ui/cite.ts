@@ -26,3 +26,10 @@ export function prose(text: string): (HTMLElement | string)[] {
   if (at < text.length) out.push(text.slice(at));
   return out;
 }
+
+/** The lay and the technical explanation, one after the other under their headings. */
+export function explanation(e: { lay: string; technical: string[] }, opts: { lead?: boolean } = {}): HTMLElement {
+  return h('div', { class: 'explain' },
+    h('section', { class: 'explain-part explain-lay' }, h('h4', { class: 'label-caps' }, 'Lay explanation'), h('p', { class: opts.lead ? 'lead' : '' }, prose(e.lay))),
+    h('section', { class: 'explain-part explain-tech' }, h('h4', { class: 'label-caps' }, 'Technical explanation'), e.technical.map((t) => h('p', null, prose(t)))));
+}

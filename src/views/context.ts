@@ -1,7 +1,6 @@
 import { active, derived, result, state } from '../app/store';
 import type { Config } from '../config/schema';
 import type { ExperimentResult } from '../engine/experiment';
-import type { Level } from '../kb/types';
 import type { Pipeline } from '../pipeline/generate';
 import type { Assessment } from '../rules/engine';
 import { h, icon } from '../ui/dom';
@@ -14,16 +13,13 @@ export interface ViewCtx {
   r: ExperimentResult | null;
   /** True when r matches the current configuration. */
   current: boolean;
-  level: Level;
 }
 
 export function ctx(): ViewCtx {
   const cfg = active(), { assessment, pipeline } = derived(), { r, current } = result(cfg);
-  return { cfg, assessment, pipeline, r, current, level: state.level };
+  return { cfg, assessment, pipeline, r, current };
 }
 
-/** Pick the explanation text for the current level. */
-export const lv = <T extends { intro: string; intermediate: string; advanced: string }>(e: T, l: Level) => e[l];
 
 /**
  * Banner shown wherever results would appear but are absent, stale or blocked.

@@ -20,10 +20,11 @@ describe('knowledge base', () => {
     expect(DECISIONS.map((d) => d.id)).toEqual([...DECISION_IDS]);
     for (let st = 0; st < 4; st++) expect(DECISIONS.filter((d) => d.stage === st)).toHaveLength(3);
   });
-  it('gives every decision and option three explanation levels', () => {
+  it('gives every decision and option a lay and a technical explanation', () => {
     for (const d of DECISIONS) {
-      for (const l of ['intro', 'intermediate', 'advanced'] as const) expect(d.explain[l].length, `${d.id} ${l}`).toBeGreaterThan(20);
-      for (const o of d.options) for (const l of ['intro', 'intermediate', 'advanced'] as const) expect(o.explain[l].length, `${d.id}.${o.id} ${l}`).toBeGreaterThan(10);
+      expect(d.explain.lay.length, d.id).toBeGreaterThan(20);
+      expect(d.explain.technical.join(' ').length, d.id).toBeGreaterThan(40);
+      for (const o of d.options) { expect(o.explain.lay.length, `${d.id}.${o.id}`).toBeGreaterThan(10); expect(o.explain.technical.join(' ').length, `${d.id}.${o.id}`).toBeGreaterThan(20); }
     }
   });
   it('cites only references that exist', () => {

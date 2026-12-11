@@ -13,7 +13,8 @@ export interface SavedWorkspace {
   savedAt?: string;
   configs: Config[];
   activeId: string;
-  level?: 'intro' | 'intermediate' | 'advanced';
+  /** No longer used (explanation levels were removed); ignored when reading older saves. */
+  level?: string;
   view?: string;
   split?: string | null;
 }

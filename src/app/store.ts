@@ -8,7 +8,6 @@ import { configFromPreset, DEFAULT_PRESET, PRESETS } from '../config/presets';
 import { cloneConfig, computationKey, type Config, type DataMode, type DecisionId, newId, type ParamValue } from '../config/schema';
 import type { Dataset, ExperimentResult } from '../engine/experiment';
 import { DECISION_BY_ID } from '../kb/decisions';
-import type { Level } from '../kb/types';
 import { assess, type Assessment, optName, type Suggestion } from '../rules/engine';
 import { generatePipeline, type Pipeline } from '../pipeline/generate';
 import { loadWorkspace, saveWorkspace } from './persist';
@@ -42,7 +41,6 @@ export interface State {
   split: ViewId | null;
   decision: DecisionId;
   selection: Selection;
-  level: Level;
   compareWith: string | null;
   results: Record<string, ExperimentResult>;
   running: { configId: string; fraction: number; label: string } | null;
@@ -59,7 +57,7 @@ export interface State {
 const first = configFromPreset(DEFAULT_PRESET);
 export const state: State = {
   configs: [first], activeId: first.meta.id, past: {}, future: {},
-  view: 'decision', split: 'pipeline', decision: 'architecture', selection: { kind: 'decision', id: 'architecture' }, level: 'intro',
+  view: 'decision', split: 'pipeline', decision: 'architecture', selection: { kind: 'decision', id: 'architecture' },
   compareWith: null, results: {}, running: null, runError: null,
   corpus: { status: 'idle', data: null }, upload: null, uploadNotes: [], customCase: null,
   savedAt: null, sidebarOpen: false, toast: null,
@@ -268,7 +266,6 @@ export function select(sel: Selection) {
   if (sel?.kind === 'node') { const n = derived().pipeline.nodes.find((x) => x.id === sel.id); if (n?.decisions[0]) state.decision = n.decisions[0]; }
   notify();
 }
-export function setLevel(l: Level) { state.level = l; persistUi(); notify(); }
 export function setCompare(id: string | null) { state.compareWith = id; notify(); }
 
 let toastTimer = 0;
@@ -286,7 +283,7 @@ function persist() {
   saveTimer = window.setTimeout(saveNow, 400);
 }
 export function saveNow() {
-  const ok = saveWorkspace({ configs: state.configs, activeId: state.activeId, level: state.level, view: state.view, split: state.split });
+  const ok = saveWorkspace({ configs: state.configs, activeId: state.activeId, view: state.view, split: state.split });
   state.savedAt = ok ? new Date().toISOString() : null;
   notify();
   return ok;
@@ -298,7 +295,6 @@ export function restoreWorkspace() {
   if (!w) return;
   state.configs = w.configs;
   state.activeId = w.configs.some((c) => c.meta.id === w.activeId) ? w.activeId : w.configs[0].meta.id;
-  state.level = w.level ?? state.level;
   state.view = (w.view as ViewId) ?? state.view;
   state.split = (w.split as ViewId | null) ?? null;
   state.savedAt = w.savedAt ?? null;

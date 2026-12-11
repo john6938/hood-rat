@@ -63,7 +63,7 @@ src/
 
 1. Add an `OptionDef` to the decision in `src/kb/decisions.ts` with:
    - id, name, short description;
-   - `explain` at all three levels;
+   - `explain`: a `lay` explanation (plain language) and `technical` paragraphs (method, computation, formulas, sources);
    - `status`;
    - optionally formula, params, assumptions, pros and cons, refs, `io` and `notApplicable`.
 2. If it is executable, implement it:
@@ -74,7 +74,7 @@ src/
 3. Add rules if the option interacts with others.
 4. Run `npm test` and `npm run docs:kb`.
 
-The knowledge-base tests check that every option has three explanation levels and only cites references that exist.
+The knowledge-base tests check that every decision and option has a lay and a technical explanation and only cites references that exist.
 
 References live in `src/kb/references.ts` as structured fields (kind, authors, journal or book, volume, issue, pages, publisher, DOI or URL, optional free copy) and are formatted in APA 7 by `apaSegments`/`formatReference`. Cite a work in knowledge-base prose as “Surname (year)”, “Surname & Surname year” or “Surname et al. year”: `findCitations` recognises the citation and `prose()` (in `src/ui/cite.ts`) renders it as a link to the References page. A group author can give a short citation name (`cite: 'ENFSI'`). A test lists the expected matches.
 

@@ -12,7 +12,9 @@ What question is being asked, and against whom?
 
 *What authorship problem are we addressing?* — required, one option.
 
-Before measuring anything, be clear about the question. Did the person who wrote the known texts also write the questioned text? Or which of several people wrote it?
+**Lay.** Before measuring anything, be clear about the question. Did the person who wrote the known texts also write the questioned text? Or which of several people wrote it?
+
+**Technical.** The problem fixes what counts as evidence, which comparisons the system makes, and which propositions can be evaluated. A likelihood ratio answers a comparison between two propositions, so the problem must be framed as one. Verification (one candidate) maps directly onto a same-author vs different-author pair of propositions. Closed-set attribution can be expressed as pairwise LRs between candidates only if the set is known to contain the author. Profiling (e.g. age, L1) concerns a population, not a source, and does not give a same-source LR.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -25,7 +27,9 @@ Before measuring anything, be clear about the question. Did the person who wrote
 
 *What propositions are being evaluated?* — required, one option.
 
-A likelihood ratio always compares two explanations of the evidence: Hp, the same-author proposition ("the person who wrote the known texts also wrote the questioned text"), and Hd, the different-author proposition ("someone else wrote it").
+**Lay.** A likelihood ratio always compares two explanations of the evidence: Hp, the same-author proposition ("the person who wrote the known texts also wrote the questioned text"), and Hd, the different-author proposition ("someone else wrote it").
+
+**Technical.** Hp (same author; conventionally the prosecution’s proposition) and Hd (different author; conventionally the defence’s) must be mutually exclusive and stated before the evidence is evaluated. Hd defines who "someone else" is, which in turn defines the relevant population. LR = p(E | Hp) / p(E | Hd). The LR is meaningful only relative to these propositions: change Hd (e.g. a specific alternative suspect instead of the relevant population) and the LR changes. Propositions should be at source level for this kind of system (Evett 1998; ENFSI 2015). Notation: Hp/Hd (prosecution/defence) is standard in the forensic literature; some authors write Hs/Hd (same/different source, common in forensic voice comparison) or H1/H2.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -38,7 +42,9 @@ Parameters: `hp` (Hp: same-author proposition, default The questioned text was w
 
 *What constitutes the relevant population?* — required, one option.
 
-To know how unusual a match is, compare it with other writers who could have written the text. Those writers are the relevant population.
+**Lay.** To know how unusual a match is, compare it with other writers who could have written the text. Those writers are the relevant population.
+
+**Technical.** The population is defined by Hd and the case circumstances (register, genre, period, modality, dialect). The background and calibration data should be a sample of it. Typicality is estimated from population data, so a mismatched population biases the denominator p(E | Hd). Mismatch between case conditions and validation data is among the main threats to validity (Morrison et al. 2021).
 
 | Option | Status | Summary |
 |---|---|---|
@@ -57,7 +63,9 @@ How texts become numbers.
 
 *Which linguistic features should be extracted?* — required, one or more options.
 
-Features are the countable things in a text that might reveal an author’s habits, such as common words, punctuation or short strings of letters.
+**Lay.** Features are the countable things in a text that might reveal an author’s habits, such as common words, punctuation or short strings of letters.
+
+**Technical.** Good features vary little within an author and a lot between authors, and are not driven by topic. Several feature types can be combined. The vocabulary (which features are used) is selected on the training set only. Open-class features (n-grams) keep the K most frequent; closed classes (function words, punctuation) keep all members seen in training.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -74,7 +82,9 @@ Parameters: `char.n` (Character n, default 3); `word.n` (Word n, default 1); `to
 
 *How should linguistic features be represented?* — required, one option.
 
-Counts can be used as they are or turned into proportions or weighted scores. The choice changes which models can be used.
+**Lay.** Counts can be used as they are or turned into proportions or weighted scores. The choice changes which models can be used.
+
+**Technical.** Count models (Poisson) need whole-number counts; distance measures usually work better on relative frequencies or standardised values. Any fitted parameters (idf, means, standard deviations) are estimated on training documents only and applied unchanged elsewhere, to prevent leakage.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -88,7 +98,9 @@ Counts can be used as they are or turned into proportions or weighted scores. Th
 
 *How should confounding variation be controlled?* — optional, one or more options.
 
-Texts differ for reasons other than who wrote them: topic, length, genre, audience. Unless controlled, these can look like authorship.
+**Lay.** Texts differ for reasons other than who wrote them: topic, length, genre, audience. Unless controlled, these can look like authorship.
+
+**Technical.** Control can be by design (matching data), by representation (masking topic words), or by fixing length. Uncontrolled confounds make validation results look better or worse than real casework. In the built-in Enron data, authors differ in job role and period as well as style: same-author pairs share topics more than different-author pairs, which inflates discrimination for topic-sensitive features.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -107,7 +119,9 @@ How numbers become likelihood ratios.
 
 *Should the system be feature-based, score-based or hybrid?* — required, one option.
 
-Either model the features directly under each proposition (feature-based), or reduce each comparison to one similarity score and then ask how likely that score is under each proposition (score-based). A hybrid combines both.
+**Lay.** Either model the features directly under each proposition (feature-based), or reduce each comparison to one similarity score and then ask how likely that score is under each proposition (score-based). A hybrid combines both.
+
+**Technical.** Feature-based systems account for similarity and typicality directly but need a probability model for many features. Score-based systems are flexible but the score itself captures only similarity; typicality must come from the calibration data. Feature-based: LR = p(x_Q | x_K, Hp)/p(x_Q | Hd). Score-based: LR = f(s | Hp)/f(s | Hd), s = d(x_Q, x_K). See Bolck et al. (2015) and Morrison & Enzinger (2018).
 
 | Option | Status | Summary |
 |---|---|---|
@@ -119,7 +133,9 @@ Either model the features directly under each proposition (feature-based), or re
 
 *How should features or scores be modelled?* — required, one or more options.
 
-For a feature-based system, choose a probability model of the feature counts. For a score-based system, choose how to measure similarity.
+**Lay.** For a feature-based system, choose a probability model of the feature counts. For a score-based system, choose how to measure similarity.
+
+**Technical.** Feature-based and score-based systems need different kinds of model; a hybrid needs one of each. Choose one option per group: probability model (feature-based) and comparison function (score-based).
 
 | Option | Status | Summary |
 |---|---|---|
@@ -137,7 +153,9 @@ Parameters: `poisson.c` (Shrinkage (pseudo-units), default 100).
 
 *How should likelihood ratios be estimated or calibrated?* — required, one option.
 
-A score is not yet a likelihood ratio. This step learns, from pairs whose truth is known, how to turn scores (or raw model outputs) into LRs that mean what they say.
+**Lay.** A score is not yet a likelihood ratio. This step learns, from pairs whose truth is known, how to turn scores (or raw model outputs) into LRs that mean what they say.
+
+**Technical.** A well-calibrated system’s LR of 100 really is 100 times more likely under Hp than Hd. Calibration is trained on the calibration set, never on the test set. Score-to-LR conversion either models the two score densities (kernel density, Gaussian) and takes their ratio, or fits the log LR directly (logistic regression). Feature-based outputs can be used directly or recalibrated.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -158,7 +176,9 @@ How good is the system, and what may be said with it?
 
 *How should the system be validated?* — required, one option.
 
-Test the system on pairs it has never seen, whose truth is known, to find out how well it works.
+**Lay.** Test the system on pairs it has never seen, whose truth is known, to find out how well it works.
+
+**Technical.** Authors are split into training (background population), calibration and test sets. No author appears in more than one set, so nothing about the test authors leaks into the system. Validation conditions should reflect case conditions (Morrison et al. 2021; Meuwly et al. 2017). The split is reproducible from the recorded seed.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -170,7 +190,9 @@ Test the system on pairs it has never seen, whose truth is known, to find out ho
 
 *How should performance and uncertainty be quantified?* — required, one or more options.
 
-Two things matter: does the system separate same-author from different-author pairs (discrimination), and are its LR values honest (calibration)?
+**Lay.** Two things matter: does the system separate same-author from different-author pairs (discrimination), and are its LR values honest (calibration)?
+
+**Technical.** EER and ROC measure discrimination only. Cllr measures the whole LR, penalising both poor discrimination and poor calibration; Cllr_min isolates discrimination, and the difference is calibration loss. Cllr = ½[mean_SA log₂(1+1/LR) + mean_DA log₂(1+LR)] (Brümmer & du Preez 2006). Uncertainty: author-level bootstrap resamples test authors, because pairs that share an author are not independent.
 
 | Option | Status | Summary |
 |---|---|---|
@@ -189,7 +211,9 @@ Parameters: `bootstrap.reps` (Bootstrap replicates, default 200).
 
 *How should the evidence be interpreted and reported?* — required, one or more options.
 
-An LR says how much more probable the evidence is under one proposition than the other. It does not say how probable either proposition is.
+**Lay.** An LR says how much more probable the evidence is under one proposition than the other. It does not say how probable either proposition is.
+
+**Technical.** Report the LR (or its log) with the propositions, population and validation results. Verbal scales are common but contested. Posterior odds = LR × prior odds. The prior belongs to the trier of fact; a forensic practitioner reporting posterior probabilities of authorship oversteps their role and risks the prosecutor’s fallacy (Thompson & Schumann 1987).
 
 | Option | Status | Summary |
 |---|---|---|

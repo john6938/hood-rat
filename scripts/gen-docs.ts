@@ -14,7 +14,7 @@ const L: string[] = ['# Knowledge base', '', '_Generated from `src/kb/` by `npm 
 for (const st of STAGES) {
   L.push(`## Stage ${st.id + 1}: ${st.name} (decisions ${st.range})`, '', st.blurb, '');
   for (const d of DECISIONS.filter((x) => x.stage === st.id)) {
-    L.push(`### ${d.num}. ${d.title}`, '', `*${d.question}* — ${d.requirement}, ${d.select === 'single' ? 'one option' : 'one or more options'}.`, '', d.explain.intro, '',
+    L.push(`### ${d.num}. ${d.title}`, '', `*${d.question}* — ${d.requirement}, ${d.select === 'single' ? 'one option' : 'one or more options'}.`, '', `**Lay.** ${d.explain.lay}`, '', `**Technical.** ${d.explain.technical.join(' ')}`, '',
       '| Option | Status | Summary |', '|---|---|---|', ...d.options.map((o) => `| ${o.name} | ${STATUS[o.status]} | ${o.short.replace(/\|/g, '\\|')} |`), '');
     if (d.params?.length) L.push('Parameters: ' + d.params.map((p) => `\`${p.id}\` (${p.label}, default ${String(p.default)})`).join('; ') + '.', '');
   }
