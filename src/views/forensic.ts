@@ -1,7 +1,7 @@
 /** Forensic view: what the LR means for the case, what it does not mean, and how far it can be trusted. */
 import { notify, select, setView } from '../app/store';
 import { DECISION_BY_ID, DECISIONS } from '../kb/decisions';
-import { ENFSI_BANDS, VERBAL_CRITICISM, verbal } from '../kb/concepts';
+import { ENFSI_BANDS, HD_TIP, HP_TIP, VERBAL_CRITICISM, verbal } from '../kb/concepts';
 import { first, has, param } from '../kb/params';
 import { REFERENCES } from '../kb/references';
 import { modeBadge } from '../ui/charts';
@@ -21,7 +21,8 @@ export function renderForensic(c: ViewCtx): HTMLElement {
 
   const props = h('section', { class: 'card' },
     h('h3', null, 'Competing propositions'),
-    h('p', null, h('strong', null, 'Hp: '), hp), h('p', null, h('strong', null, 'Hd: '), hd),
+    h('p', null, h('strong', { 'data-tip': HP_TIP, tabindex: '0' }, 'Hp'), h('span', { class: 'muted' }, ' (same-author proposition): '), hp),
+    h('p', null, h('strong', { 'data-tip': HD_TIP, tabindex: '0' }, 'Hd'), h('span', { class: 'muted' }, ' (different-author proposition): '), hd),
     h('p', { class: 'small muted' }, 'Relevant population: ', pop ? DECISION_BY_ID.population.options.find((o) => o.id === pop)!.name.toLowerCase() : 'not defined', ' — ', param<string>(c.cfg, 'population', 'description'),
       ' ', h('button', { class: 'link-btn', onclick: () => { select({ kind: 'decision', id: 'propositions' }); setView('decision'); } }, 'Edit')));
 

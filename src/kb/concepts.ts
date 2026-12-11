@@ -41,11 +41,16 @@ export const VERBAL_CRITICISM = {
   counterRefs: ['marquis2016', 'enfsi2015'],
 };
 
+/** Tooltips for the proposition symbols, used wherever Hp and Hd appear. */
+export const HP_TIP = 'Hp: the same-author proposition (conventionally the prosecution’s). Some authors write the same pair as Hs and Hd (same source, different source) or H1 and H2.';
+export const HD_TIP = 'Hd: the different-author proposition (conventionally the defence’s). Some authors write the same pair as Hs and Hd (same source, different source) or H1 and H2.';
+
 export const GLOSSARY: Record<string, string> = {
   LR: 'Likelihood ratio: how many times more probable the evidence is if Hp is true than if Hd is true.',
   'log10 LR': 'The LR on a log scale: 0 means LR = 1 (no support either way), +2 means LR = 100, −2 means LR = 1/100.',
-  Hp: 'The same-author proposition (traditionally the prosecution’s).',
-  Hd: 'The different-author proposition (traditionally the defence’s).',
+  Hp: 'Same-author proposition (conventionally the prosecution’s): the author of the known texts wrote the questioned text.',
+  Hd: 'Different-author proposition (conventionally the defence’s): someone else from the relevant population wrote the questioned text.',
+  'Hs, H1 / H2': 'Some authors write the same pair as Hs and Hd (same source, different source) or H1 and H2. They mean the same as Hp and Hd.',
   SA: 'Same-author comparison: both texts written by one person.',
   DA: 'Different-author comparison: the texts written by two different people.',
   similarity: 'How alike the questioned and known texts are.',

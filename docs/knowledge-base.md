@@ -25,14 +25,14 @@ Before measuring anything, be clear about the question. Did the person who wrote
 
 *What propositions are being evaluated?* — required, one option.
 
-A likelihood ratio always compares two explanations of the evidence: usually "the same person wrote both" and "someone else wrote the questioned text".
+A likelihood ratio always compares two explanations of the evidence: Hp, the same-author proposition ("the person who wrote the known texts also wrote the questioned text"), and Hd, the different-author proposition ("someone else wrote it").
 
 | Option | Status | Summary |
 |---|---|---|
-| Same author vs other author from the relevant population | executable | Hp: same author. Hd: a different author drawn from the relevant population. |
+| Same author vs other author from the relevant population | executable | Hp (same author): the known author wrote it. Hd (different author): someone else from the relevant population did. |
 | Same author vs a specific alternative author | described only | Hd names one other person who might have written the text. |
 
-Parameters: `hp` (Hp, default The questioned text was written by the author of the known texts.); `hd` (Hd, default The questioned text was written by some other author from the relevant population.).
+Parameters: `hp` (Hp: same-author proposition, default The questioned text was written by the author of the known texts.); `hd` (Hd: different-author proposition, default The questioned text was written by some other author from the relevant population.).
 
 ### 3. Relevant population
 

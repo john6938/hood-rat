@@ -13,7 +13,7 @@ let sliderX: number | null = null;
 let sliderKey = '';
 
 const CORE = [
-  { title: 'The likelihood ratio', tex: '\\mathrm{LR} = \\frac{p(E \\mid H_p)}{p(E \\mid H_d)}', caption: 'How many times more probable the evidence E is if the same author wrote both texts (Hp) than if a different author did (Hd).', vars: [['E', 'the evidence: the questioned and known texts, as represented by the system'], ['H_p, H_d', 'the competing propositions (decision 2)']] },
+  { title: 'The likelihood ratio', tex: '\\mathrm{LR} = \\frac{p(E \\mid H_p)}{p(E \\mid H_d)}', caption: 'How many times more probable the evidence E is if the same author wrote both texts (Hp) than if a different author did (Hd).', vars: [['E', 'the evidence: the questioned and known texts, as represented by the system'], ['H_p', 'the same-author proposition (conventionally the prosecution’s; decision 2)'], ['H_d', 'the different-author proposition (conventionally the defence’s). Some authors write H_s/H_d or H_1/H_2']] },
   { title: 'Odds form of Bayes’ theorem', tex: '\\underbrace{\\frac{P(H_p\\mid E)}{P(H_d\\mid E)}}_{\\text{posterior odds}} = \\underbrace{\\frac{p(E\\mid H_p)}{p(E\\mid H_d)}}_{\\text{LR}} \\times \\underbrace{\\frac{P(H_p)}{P(H_d)}}_{\\text{prior odds}}', caption: 'The analyst reports the LR. The prior and posterior odds belong to the trier of fact.', vars: [] as string[][] },
 ];
 

@@ -43,7 +43,7 @@ export function methodsMarkdown(cfg: Config, a: Assessment, r: ExperimentResult 
     const names = st.selected.map((o) => { const op = d.options.find((x) => x.id === o); return op ? `${op.name} (${op.status === 'executable' ? 'executable' : op.status === 'simulated' ? 'simulation only' : 'described'})` : o; });
     L.push(`${d.num}. **${d.title}** — ${names.length ? names.join('; ') : '*not decided*'}${st.note ? `. Justification: ${st.note}` : ''}`);
   }
-  L.push('', `Propositions. Hp: ${String(cfg.decisions.propositions.params.hp ?? 'The questioned text was written by the author of the known texts.')} Hd: ${String(cfg.decisions.propositions.params.hd ?? 'The questioned text was written by some other author from the relevant population.')}`, '');
+  L.push('', `Propositions. Hp (same-author proposition): ${String(cfg.decisions.propositions.params.hp ?? 'The questioned text was written by the author of the known texts.')} Hd (different-author proposition): ${String(cfg.decisions.propositions.params.hd ?? 'The questioned text was written by some other author from the relevant population.')}`, '');
   L.push('## 2. Configured system', '');
   const params = DECISIONS.flatMap((d) => (d.params ?? []).filter((p) => !p.when || cfg.decisions[d.id].selected.includes(p.when)).filter((p) => p.type !== 'text').map((p) => `${p.label} = ${String(cfg.decisions[d.id].params[p.id] ?? p.default)}`));
   L.push(`Parameters: ${params.join('; ')}.`, '');
