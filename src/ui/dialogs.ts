@@ -156,11 +156,20 @@ function data() {
     docSelect('Questioned', qa, qDoc, null, (c, i) => { c.questionedDoc = i; }),
     h('strong', null, 'Known text'),
     authorSelect('Known', ka, (c, id) => { c.knownAuthor = id; c.knownDoc = Math.min(c.knownDoc ?? 0, (test.find((a) => a.id === id)?.n ?? 1) - 1); }),
-    d.known === 'all'
-      ? h('span', { class: 'pooled-note' }, ka ? `All ${qa && qa.id === ka.id ? `other ${ka.n - 1}` : ka.n} documents` : '')
-      : docSelect('Known', ka, kDoc, qa && ka && qa.id === ka.id ? qDoc : null, (c, i) => { c.knownDoc = i; }));
+    (() => {
+      const same = !!(qa && ka && qa.id === ka.id), n = ka ? (same ? ka.n - 1 : ka.n) : 0;
+      return h('select', { 'aria-label': 'Known document', onchange: (e: Event) => upd((x) => {
+        const v = (e.target as HTMLSelectElement).value;
+        if (v === 'all') x.known = 'all'; else { x.known = 'single'; x.case.knownDoc = Number(v); }
+      }) },
+      h('option', { value: 'all', selected: d.known === 'all' }, `All ${same ? 'other ' : ''}${n} documents (pooled)`),
+      Array.from({ length: ka?.n ?? 0 }, (_, i) => h('option', { value: i, selected: d.known !== 'all' && i === kDoc, disabled: same && i === qDoc }, `Document ${i + 1}${same && i === qDoc ? ' (the questioned text)' : ''}`)));
+    })());
 
 
+  const knownNote = () => h('p', { class: 'small known-note' }, d.known === 'all'
+    ? 'Known text: all of the known author’s documents, pooled into one known text (without the questioned document). The calibration and test comparisons are made the same way, so the validation results describe this kind of comparison.'
+    : 'Known text: one document. Choose “All documents” in the known document list to compare with everything the known author wrote; the calibration and test comparisons then change to match.');
   const knownControl = () => h('div', { class: 'known-design' },
     h('h3', { class: 'sub-title' }, 'Known material'),
     h('div', { class: 'segmented', role: 'group', 'aria-label': 'Known material' },
@@ -196,17 +205,17 @@ function data() {
       h('div', { class: 'param' }, h('label', null, 'Test %', h('output', null, ` ${Math.round(d.split[2] * 100)}`))),
       num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => { d.seed = v; }, 'Random seed for the split and pair sampling: the same seed reproduces the same results'),
       num('Max different-author pairs', d.maxDifferentPairs, 500, 50000, 500, (v) => { d.maxDifferentPairs = v; }, 'Per set; sampled with the seed')),
-    knownControl(),
     h('h3', { class: 'sub-title' }, 'The case'),
     h('div', { class: 'segmented' },
       h('button', { class: d.case.source === 'test' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'test' }; }) }, 'Two test documents'),
       h('button', { class: d.case.source === 'custom' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'custom' }; }) }, 'Your own texts')),
     d.case.source === 'test'
-      ? (test.length ? [caseRows, h('p', { class: 'small muted' }, `Only the ${test.length} test authors can be used: the others were used to build and calibrate the system. Documents are numbered in date order.`)]
+      ? (test.length ? [caseRows, h('p', { class: 'small muted' }, `Only the ${test.length} test authors can be used: the others were used to build and calibrate the system. Documents are numbered in date order.`), knownNote()]
         : h('p', { class: 'small muted' }, ds ? 'No test authors with this split.' : 'Loading the corpus…'))
       : h('div', { class: 'case-texts' },
         h('label', null, 'Questioned text', h('textarea', { rows: 5, placeholder: 'Paste the questioned text', oninput: (e: Event) => { dr.custom.q = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.q)),
         h('label', null, 'Known text', h('textarea', { rows: 5, placeholder: 'Paste the known text', oninput: (e: Event) => { dr.custom.k = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.k)),
+        knownControl(),
         h('p', { class: 'small muted' }, 'Kept in memory only. Use texts of the same register and length as the validation data, or the validation results will not apply.')));
   const sim = d.simulation;
   const simulation = h('section', null,
