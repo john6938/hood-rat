@@ -130,7 +130,7 @@ function render() {
     if (!dialog.open) { dialog.showModal(); (dialog.querySelector('[data-focus]') as HTMLElement | null)?.focus(); }
     else if (fIn) (atPath(dialog, fIn) as HTMLElement | null)?.focus?.({ preventScroll: true });
   } else if (dialog.open) dialog.close();
-  document.title = `${active().meta.name} · Hood-rat`;
+  document.title = 'Hood-rat';
 }
 
 subscribe(render);
