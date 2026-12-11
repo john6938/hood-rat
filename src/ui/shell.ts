@@ -20,7 +20,7 @@ export function topbar(): HTMLElement {
   return h('header', { class: 'topbar' },
     h('button', { class: 'icon-btn mobile-only', 'aria-label': 'Decisions', onclick: () => { state.sidebarOpen = !state.sidebarOpen; select(state.selection); } }, icon('menu')),
     h('div', { class: 'brand' },
-      h('img', { class: 'logo', src: `${import.meta.env.BASE_URL}logo.svg`, alt: '', width: 32, height: 32 }),
+      h('img', { class: 'logo', src: `${import.meta.env.BASE_URL}favicon.jpg`, alt: '', width: 37, height: 34 }),
       h('div', null, h('h1', { class: 'brand-name' }, 'Hood-rat'), h('div', { class: 'tagline' }, 'Likeli', h('span', { class: 'hl' }, 'hood-rat'), 'io for authorship analysis'))),
     h('details', { class: 'menu config-menu' },
       h('summary', { 'aria-label': 'Configuration menu' }, h('span', { class: 'cfg-name' }, cfg.meta.name), icon('chevDown', 14)),
