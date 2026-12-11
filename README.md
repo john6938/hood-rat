@@ -35,6 +35,7 @@ A teaching and research tool. Not validated for casework.
 - [Design decisions](docs/design-decisions.md)
 - [Limitations and outstanding tasks](docs/limitations.md)
 - [Install and deploy](docs/deploy.md)
+- [Technology stack](docs/tech-stack.md) (for describing the software in publications)
 
 ## Quick start
 
