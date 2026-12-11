@@ -3,8 +3,8 @@
 ## Local
 
 ```
-git clone https://github.com/john6938/hood-rat.git
-cd hood-rat
+git clone https://github.com/john6938/ratview.git
+cd ratview
 npm install
 npm run dev          # development server
 npm test             # tests
