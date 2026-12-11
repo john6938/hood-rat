@@ -167,6 +167,24 @@ function data() {
     })());
 
 
+  /** Which texts the validation results apply to: names the active corpus and its document length. */
+  const validationNote = () => {
+    let what: string, kind: string;
+    if (d.corpus === 'enron') {
+      what = 'Enron sent email cut into 500-word documents';
+      kind = 'emails of about 500 words';
+    } else if (upload) {
+      const words = upload.authors.flatMap((a) => a.docs.map((t) => t.split(/\s+/).filter(Boolean).length));
+      const avg = words.length ? Math.round(words.reduce((x, y) => x + y, 0) / words.length) : 0;
+      what = `your uploaded corpus “${upload.name}” (documents of about ${fmtInt(avg)} words on average)`;
+      kind = `texts of the same kind and register as that corpus, about ${fmtInt(avg)} words long`;
+    } else {
+      what = 'the corpus you upload under Corpus';
+      kind = 'texts of the same kind and length as that corpus';
+    }
+    return h('p', { class: 'small muted' }, `Kept in memory only. The system is validated on ${what}, so its validation results apply only to ${kind}${d.known === 'all' ? ' (with a comparable amount of known text)' : ''}. `,
+      d.corpus === 'enron' ? ['For another kind of text, upload a corpus of that kind under ', h('strong', null, 'Corpus'), ' first.'] : 'If your case texts differ in register or length, the reported performance does not describe them.');
+  };
   const knownNote = () => h('p', { class: 'small known-note' }, d.known === 'all'
     ? 'Known text: all of the known author’s documents, pooled into one known text (without the questioned document). The calibration and test comparisons are made the same way, so the validation results describe this kind of comparison.'
     : 'Known text: one document. Choose “All documents” in the known document list to compare with everything the known author wrote; the calibration and test comparisons then change to match.');
@@ -216,7 +234,7 @@ function data() {
         h('label', null, 'Questioned text', h('textarea', { rows: 5, placeholder: 'Paste the questioned text', oninput: (e: Event) => { dr.custom.q = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.q)),
         h('label', null, 'Known text', h('textarea', { rows: 5, placeholder: 'Paste the known text', oninput: (e: Event) => { dr.custom.k = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.k)),
         knownControl(),
-        h('p', { class: 'small muted' }, 'Kept in memory only. Use texts of the same register and length as the validation data, or the validation results will not apply.')));
+        validationNote()));
   const sim = d.simulation;
   const simulation = h('section', null,
     h('h3', { class: 'sub-title' }, 'Simulation settings'),
