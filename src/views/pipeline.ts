@@ -30,8 +30,11 @@ export function pipelineSvg(p: Pipeline, cfg: Config, r: ExperimentResult | null
   const laneY: Record<string, number> = {};
   let y = PAD;
   for (const l of LANES) { laneY[l.id] = y; y += laneRows(l.id) * SUB_H + 18; }
-  const W = LANE_LABEL + 8 * COL_W + PAD, H = y;
-  const pos = (n: PNode) => ({ x: LANE_LABEL + n.col * COL_W + (COL_W - NODE_W) / 2, y: laneY[n.lane] + n.sub * SUB_H + (SUB_H - NODE_H) / 2 + 4 });
+  // Columns without nodes (e.g. no confound control chosen) are closed up, so no blank gap appears.
+  const used = [...new Set(p.nodes.map((n) => n.col))].sort((a, b) => a - b);
+  const slot = new Map(used.map((c, i) => [c, i]));
+  const W = LANE_LABEL + used.length * COL_W + PAD, H = y;
+  const pos = (n: PNode) => ({ x: LANE_LABEL + slot.get(n.col)! * COL_W + (COL_W - NODE_W) / 2, y: laneY[n.lane] + n.sub * SUB_H + (SUB_H - NODE_H) / 2 + 4 });
   const byId = new Map(p.nodes.map((n) => [n.id, n]));
   const stale = staleSet(cfg, p, r);
   const sel = state.selection;

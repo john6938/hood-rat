@@ -117,7 +117,7 @@ export function generatePipeline(c: Config): Pipeline {
   }
   // Column 4: representation
   for (const lane of lanes) {
-    add({ id: `${lane}:repr`, lane, col: 4, kind: lane === 'train' && (repr === 'tfidf' || repr === 'zscore') ? 'fit' : 'process', label: name('representation', repr),
+    add({ id: `${lane}:repr`, lane, col: 4, kind: lane === 'train' && (repr === 'tfidf' || repr === 'zscore') ? 'fit' : 'process', label: repr ? name('representation', repr) : 'Representation not chosen',
       sub_label: lane === 'train' && (repr === 'tfidf' || repr === 'zscore') ? 'Fit + transform' : 'Representation', decisions: ['representation'], options: repr ? [repr] : [],
       status: statusOf(c, 'representation', repr ? [repr] : []), inType: 'counts', outType: reprOut,
       description: repr === 'tfidf' ? 'Relative frequencies weighted by idf; idf from training documents.' : repr === 'zscore' ? 'Relative frequencies standardised with training means and standard deviations.' : `Turns counts into ${name('representation', repr).toLowerCase()}.`,
