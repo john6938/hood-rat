@@ -63,6 +63,24 @@ export interface CaseResult {
   log10LR: number;
 }
 
+/** Closed-set attribution: the questioned document against every test author (the candidates). */
+export interface ClosedSetResult {
+  candidates: string[];
+  /** Test documents attributed in validation, and those skipped because their author had no other document. */
+  nQuestioned: number;
+  skipped: number;
+  /** Share of test documents whose true author ranked first. */
+  accuracy: number;
+  /** Mean −log₂ of the probability given to the true author (bits), and the same for guessing at random. */
+  logLoss: number;
+  chanceLogLoss: number;
+  /** Rows: true author; columns: top-ranked author (indices into `candidates`). */
+  confusion: number[][];
+  /** True when the candidate probabilities are exact (feature-based model, LR used directly). */
+  exact: boolean;
+  case?: { trueAuthor?: string; ranked: { author: string; name: string; log10LR: number; posterior: number }[] };
+}
+
 export interface ExperimentResult {
   key: string;
   mode: Config['data']['mode'];
@@ -87,6 +105,7 @@ export interface ExperimentResult {
   summary: Summary;
   bootstrap?: { reps: number; cllr: [number, number]; eer: [number, number]; minCllr: [number, number] };
   case?: CaseResult;
+  closedSet?: ClosedSetResult;
   nodeSignatures: Record<string, string>;
   warnings: string[];
   timingMs: number;
@@ -382,6 +401,69 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     warnings.push(`Case not evaluated: ${(e as Error).message}`);
   }
 
+
+  // ---------------------------------------------------------------- closed-set attribution
+  let closedSet: ClosedSetResult | undefined;
+  if (first(c, 'problem') === 'closed-set') {
+    progress(0.98, 'Closed-set attribution');
+    closedSet = closedSetAttribution();
+  }
+  function closedSetAttribution(): ClosedSetResult {
+    const cand = [...new Set(testDocs.map((d) => d.author))];
+    const docsOf = new Map(cand.map((a) => [a, testDocs.map((d, i) => (d.author === a ? i : -1)).filter((i) => i >= 0)]));
+    /** Known material of candidate `a`, leaving out test document `skip` (the questioned one). */
+    const known = (a: number, skip: number) => {
+      const idx = docsOf.get(a)!.filter((i) => i !== skip);
+      const use = pooled ? idx : idx.slice(0, 1);
+      if (!use.length) return null;
+      const row = new Float64Array(p), den = new Float64Array(p);
+      for (const i of use) { addTo(row, mTest.rows[i]); addTo(den, mTest.denom[i]); }
+      return { row, den, vec: applyTransform(tf, row, den) };
+    };
+    const lnLRs = (qRow: Float64Array, qDen: Float64Array, qVec: Float64Array, skip: number) => cand.map((a) => {
+      const k = known(a, skip);
+      if (!k) return null;
+      const f = useF ? poissonLnLR(qRow, qDen, k.row, k.den, bg!, shrink).lnLR : NaN;
+      const sc = useS ? SCORE_FUNCTIONS[sFn!].fn(qVec, k.vec) : NaN;
+      const x1 = arch === 'hybrid' ? f : useF ? f : sc;
+      return Math.max(-30 * LN10, Math.min(30 * LN10, toLn(x1, arch === 'hybrid' ? sc : undefined)));
+    });
+    /** Probabilities under equal priors, assuming the author is one of the candidates: proportional to the LRs. */
+    const posterior = (ln: (number | null)[]) => {
+      const m = Math.max(...ln.map((x) => x ?? -Infinity));
+      const w = ln.map((x) => (x === null ? 0 : Math.exp(x - m))), z = w.reduce((a, b) => a + b, 0);
+      return w.map((x) => x / z);
+    };
+    const n = cand.length, confusion = cand.map(() => new Array(n).fill(0));
+    let right = 0, loss = 0, done = 0, skipped = 0;
+    testDocs.forEach((d, qi) => {
+      const ln = lnLRs(mTest.rows[qi], mTest.denom[qi], vTest[qi], qi);
+      const t = cand.indexOf(d.author);
+      if (ln[t] === null) { skipped++; return; }
+      const post = posterior(ln), top = post.indexOf(Math.max(...post));
+      confusion[t][top]++; done++;
+      if (top === t) right++;
+      loss += -Math.log2(Math.max(post[t], 1e-300));
+    });
+    let caseOut: ClosedSetResult['case'];
+    if (caseResult) {
+      const cs = caseResult;
+      const qa = cs.q?.author, qDocIdx = qa ? docsOf.get(authorIds.indexOf(qa))?.[cs.q!.doc - 1] ?? -1 : -1;
+      const qRow = Float64Array.from(cs.qCounts), qDen = Float64Array.from(cs.qUnits), qVec = Float64Array.from(cs.qVec ?? []);
+      const ln = lnLRs(qRow, qDen, qVec, qDocIdx), post = posterior(ln);
+      caseOut = {
+        trueAuthor: cs.source === 'test' ? qa : undefined,
+        ranked: cand.map((a, i) => ({ author: authorIds[a], name: nameOf(authorIds[a]), log10LR: ln[i] === null ? NaN : ln[i]! / LN10, posterior: post[i] }))
+          .filter((x) => Number.isFinite(x.log10LR)).sort((a, b) => b.posterior - a.posterior),
+      };
+    }
+    return {
+      candidates: cand.map((a) => authorIds[a]), nQuestioned: done, skipped,
+      accuracy: done ? right / done : NaN, logLoss: done ? loss / done : NaN, chanceLogLoss: Math.log2(n),
+      confusion, exact: arch === 'feature' && est === 'direct', case: caseOut,
+    };
+  }
+
   const pipeline = generatePipeline(c);
   progress(1, 'Done');
   return {
@@ -397,7 +479,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     scoreFn: sFn, higherIsSimilar: sFn ? SCORE_FUNCTIONS[sFn].higherIsSimilar : undefined,
     calibration: calib,
     test: { ssLog10: ssC, dsLog10: dsC, ssIn: iTest.ss, dsIn: iTest.ds, ssAuthor: pTest.ss.map((x) => x.a), dsA: pTest.ds.map((x) => x.a), dsB: pTest.ds.map((x) => x.b), leakage },
-    summary, bootstrap, case: caseResult,
+    summary, bootstrap, case: caseResult, closedSet,
     nodeSignatures: Object.fromEntries(pipeline.nodes.map((n) => [n.id, nodeSignature(c, n)])),
     warnings, timingMs: Date.now() - t0,
   };

@@ -61,6 +61,7 @@ const statusOf = (c: Config, d: DecisionId, opts: string[]): NodeStatus => {
 const name = (d: DecisionId, o?: string) => (o ? DECISION_BY_ID[d].options.find((x) => x.id === o)?.name ?? o : 'not chosen');
 
 export function generatePipeline(c: Config): Pipeline {
+  const closedSet = c.decisions.problem.selected.includes('closed-set');
   const nodes: PNode[] = [], edges: PEdge[] = [];
   const a = first(c, 'architecture');
   const feats = c.decisions.features.selected, repr = first(c, 'representation'), est = first(c, 'estimation');
@@ -168,7 +169,7 @@ export function generatePipeline(c: Config): Pipeline {
     if (useS) link('cal:score', 'cal:fit', 'scores');
   }
   for (const lane of ['test', 'case'] as Lane[]) {
-    add({ id: `${lane}:lr`, lane, col: 6, kind: 'output', label: lane === 'case' ? 'Case LR' : 'Validation LRs', sub_label: fitsModel ? `Apply ${name('estimation', est).toLowerCase()}` : est === 'direct' ? 'Model output used directly' : 'Estimation not chosen',
+    add({ id: `${lane}:lr`, lane, col: 6, kind: 'output', label: lane === 'case' ? (closedSet ? 'Case LR + candidates' : 'Case LR') : 'Validation LRs', sub_label: fitsModel ? `Apply ${name('estimation', est).toLowerCase()}` : est === 'direct' ? 'Model output used directly' : 'Estimation not chosen',
       decisions: ['estimation'], options: est ? [est] : [], status: estStatus, outType: 'llr',
       description: lane === 'case' ? 'The likelihood ratio for the case comparison.' : 'One log LR per test pair, with known truth.', pseudocode: fitsModel ? 'lnLR ← model(score)' : 'lnLR ← model output', code: 'calibrate' });
     if (useF) link(`${lane}:fmodel`, `${lane}:lr`, 'uncalibrated-llr');
@@ -184,7 +185,7 @@ export function generatePipeline(c: Config): Pipeline {
   }
   // Column 7: outputs
   const perf = c.decisions.performance.selected;
-  add({ id: 'test:metrics', lane: 'test', col: 7, kind: 'metric', label: 'Performance', sub_label: perf.length ? perf.map((p) => name('performance', p)).slice(0, 3).join(', ') + (perf.length > 3 ? '…' : '') : 'Metrics not chosen',
+  add({ id: 'test:metrics', lane: 'test', col: 7, kind: 'metric', label: 'Performance', sub_label: (closedSet ? 'Attribution accuracy, log-loss; ' : '') + (perf.length ? perf.map((p) => name('performance', p)).slice(0, 3).join(', ') + (perf.length > 3 ? '…' : '') : 'Metrics not chosen'),
     decisions: ['performance', 'validation'], options: perf, status: statusOf(c, 'performance', perf), inType: 'llr', outType: 'metrics',
     params: { ...c.decisions.performance.params },
     description: 'Cllr, Cllr_min, EER and plots, from test LRs and their ground truth.', pseudocode: 'Cllr ← ½[mean log₂(1+1/LR_SA) + mean log₂(1+LR_DA)]\nCllr_min ← Cllr after PAV', code: 'metrics' });

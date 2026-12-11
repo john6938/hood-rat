@@ -123,3 +123,32 @@ describe('pooled known material (one questioned document against all of the know
     expect(r.case!.kText).toBeUndefined();
   });
 });
+
+describe('closed-set attribution', () => {
+  for (const [id, known] of [['carne-poisson', 'all'], ['ishihara-score', 'all'], ['ishihara-score', 'single']] as const) {
+    it(`${id} (${known} known documents): attributes every test document and ranks the case candidates`, () => {
+      const c = configFromPreset(id);
+      c.decisions.problem.selected = ['closed-set'];
+      c.decisions.performance.selected = c.decisions.performance.selected.filter((x) => x !== 'bootstrap');
+      c.data.known = known;
+      expect(assess(c).blockers).toEqual([]);
+      const r = runExperiment(c, data);
+      const cs = r.closedSet!;
+      expect(cs.candidates.length).toBe(r.split.test.length);
+      expect(cs.nQuestioned + cs.skipped).toBe(r.docsPerSet.test);
+      expect(cs.confusion.flat().reduce((a, b) => a + b, 0)).toBe(cs.nQuestioned);
+      expect(cs.accuracy).toBeGreaterThan(1 / cs.candidates.length); // better than guessing
+      expect(cs.logLoss).toBeLessThan(cs.chanceLogLoss);
+      const ranked = cs.case!.ranked;
+      expect(ranked.reduce((a, x) => a + x.posterior, 0)).toBeCloseTo(1, 9);
+      expect(ranked.every((x, i) => i === 0 || x.posterior <= ranked[i - 1].posterior)).toBe(true);
+      expect(cs.case!.trueAuthor).toBe(r.case!.q!.author);
+      console.log(id, known, JSON.stringify({ acc: cs.accuracy.toFixed(3), logLoss: cs.logLoss.toFixed(2), chance: cs.chanceLogLoss.toFixed(2), caseTop: ranked[0].name, truthRank: ranked.findIndex((x) => x.author === cs.case!.trueAuthor) + 1 }));
+    });
+  }
+  it('is not computed for verification', () => {
+    const c = configFromPreset('ishihara-score');
+    c.decisions.performance.selected = c.decisions.performance.selected.filter((x) => x !== 'bootstrap');
+    expect(runExperiment(c, data).closedSet).toBeUndefined();
+  });
+});

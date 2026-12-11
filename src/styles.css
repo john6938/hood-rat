@@ -473,3 +473,12 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .6); }
 .ov-status { display: inline-flex; }
 .crumb { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .fl-complete { color: #3fb950; }
+
+/* Closed-set attribution */
+.chart-ranking, .chart-confusion { max-width: 640px; }
+.chart .tick-label.truth { fill: var(--text); font-weight: 700; }
+.chart .value-label { fill: var(--text); font-size: 11px; }
+.chart .cell-label { fill: var(--text); font-size: 10px; }
+.chart .cell-label.dark { fill: #0b1a2a; font-weight: 700; }
+.rank-row:focus-visible { outline: 2px solid var(--focus); }
+.closed-set-eval { margin-top: 18px; }

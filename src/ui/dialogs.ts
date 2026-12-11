@@ -231,7 +231,7 @@ function data() {
       h('button', { class: d.case.source === 'test' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'test' }; }) }, 'Two test documents'),
       h('button', { class: d.case.source === 'custom' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'custom' }; }) }, 'Your own texts')),
     d.case.source === 'test'
-      ? (test.length ? [caseRows, h('p', { class: 'small muted' }, `Only the ${test.length} test authors can be used: the others were used to build and calibrate the system. Documents are numbered in date order.`), knownNote()]
+      ? (test.length ? [caseRows, h('p', { class: 'small muted' }, `Only the ${test.length} test authors can be used: the others were used to build and calibrate the system. Documents are numbered in date order.`), knownNote(), cfg.decisions.problem.selected.includes('closed-set') ? h('p', { class: 'small known-note' }, `Closed-set attribution: the questioned text is also compared with every one of the ${test.length} test authors (the candidates), each represented the same way. The known author chosen here gives the single LR shown first in the Forensic view.`) : null]
         : h('p', { class: 'small muted' }, ds ? 'No test authors with this split.' : 'Loading the corpus…'))
       : h('div', { class: 'case-texts' },
         h('label', null, 'Questioned text', h('textarea', { rows: 5, placeholder: 'Paste the questioned text', oninput: (e: Event) => { dr.custom.q = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.q)),

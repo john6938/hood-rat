@@ -77,6 +77,8 @@ The known document list starts with **All documents (pooled)**. Choosing it comp
 
 This choice applies to every comparison, not only the case: the calibration and test comparisons are made the same way, so the validation results (Cllr, EER, Tippett plots) describe the kind of comparison made in the case. Pooling more known text usually gives stronger, better-calibrated LRs. On Enron, with the Ishihara bag-of-words preset, Cllr falls from about 0.76 to about 0.34.
 
+**Closed-set attribution** (decision 1) compares the questioned text with every test author, the candidates, each represented by one document or by all their other documents, as set here. The Forensic view ranks the candidates, with each one's LR against the population and its probability if the author is one of them and all were equally likely beforehand. The Evaluation view attributes every test document in turn and reports accuracy, log-loss and a confusion matrix. The probabilities are exact for a feature-based model with LRs used directly, and approximate otherwise.
+
 Nothing changes while you edit: press **Apply** to use the new settings, which then recompute and are recorded in the history (so they can be undone). **Discard** or closing the dialog drops the changes.
 
 **Uploading your own corpus.** Accepted:

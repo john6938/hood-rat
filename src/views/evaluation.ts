@@ -5,6 +5,7 @@ import { probit, rocPoints, summarise, tippett } from '../compute/metrics';
 import { has } from '../kb/params';
 import { DA, figure, frame, label, legend, modeBadge, path, SA, vline } from '../ui/charts';
 import { fmt, fmtInt, h, icon } from '../ui/dom';
+import { closedSetEvaluation } from './closedset';
 import { resultBanner, staleWrap, type ViewCtx } from './context';
 
 const distort = { scale: 1, shift: 0 };
@@ -99,6 +100,7 @@ export function renderEvaluation(c: ViewCtx): HTMLElement {
         h('div', { class: 'slider-row compact' }, h('label', { for: 'ev-shift' }, 'Shift log₁₀ LRs'), h('input', { id: 'ev-shift', type: 'range', min: -3, max: 3, step: 0.05, value: String(distort.shift), oninput: (e: Event) => { distort.shift = Number((e.target as HTMLInputElement).value); notify(); } }), h('output', null, (distort.shift >= 0 ? '+' : '') + distort.shift.toFixed(2))),
         modified ? h('p', { class: 'small warn-text' }, icon('warn', 14), ' Modified for exploration: these are not the system’s results. ', h('button', { class: 'link-btn', onclick: () => { distort.scale = 1; distort.shift = 0; notify(); } }, 'Reset')) : null),
       h('div', { class: 'fig-grid' }, figures),
+      illustrative ? null : closedSetEvaluation(c, badge as 'simulation' | 'empirical'),
       h('h3', { class: 'sub-title' }, 'Validation design'), design));
 }
 

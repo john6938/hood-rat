@@ -19,7 +19,7 @@ What question is being asked, and against whom?
 | Option | Status | Summary |
 |---|---|---|
 | Authorship verification | executable | Did the author of the known texts also write the questioned text? |
-| Closed-set attribution | described only | Which of a fixed set of candidates wrote the questioned text? |
+| Closed-set attribution | executable | Which of a fixed set of candidates wrote the questioned text? |
 | Open-set attribution | described only | Which candidate, if any, wrote the questioned text? |
 | Author profiling | described only | What kind of person wrote the text (e.g. age, first language)? |
 

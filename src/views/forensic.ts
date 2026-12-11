@@ -6,6 +6,7 @@ import { first, has, param } from '../kb/params';
 import { citeList, prose } from '../ui/cite';
 import { modeBadge } from '../ui/charts';
 import { fmt, fmtInt, fmtLR, h, icon, s } from '../ui/dom';
+import { closedSetCaseCard } from './closedset';
 import { caseLine, resultBanner, staleWrap, type ViewCtx } from './context';
 
 let priorN = 1000;
@@ -61,6 +62,7 @@ export function renderForensic(c: ViewCtx): HTMLElement {
         scale,
         showVerbal ? h('p', { class: 'verbal' }, h('span', { class: 'tag' }, 'ENFSI verbal scale'), ' ', v.sentence) : null,
         !illustrative && cs?.truth ? h('p', { class: 'small muted' }, `Teaching note: this pair was drawn from the test authors, so the truth is known (${cs.truth} author). In casework it is not.`) : null),
+      illustrative ? null : closedSetCaseCard(c),
       h('section', { class: 'card warn-card' },
         h('h3', null, icon('warn', 16), ' What this does not say'),
         h('ul', null,
