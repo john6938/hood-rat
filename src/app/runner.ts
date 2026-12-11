@@ -17,14 +17,34 @@ function getWorker() {
   if (!worker) {
     worker = new Worker(new URL('../worker/run.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent<RunMessage>) => onMessage(e.data);
+    // The worker script failed to load or crashed (e.g. the page is older than the deployed files).
+    worker.onerror = (e: ErrorEvent) => { e.preventDefault(); fail(STALE_HELP); };
+    worker.onmessageerror = () => fail('The computation’s result could not be received. Reload the page and try again.');
   }
   return worker;
+}
+
+const STALE_HELP = 'The computation could not start: the page’s files may have been updated since it was opened. Reload the page (Ctrl+R) and try again.';
+/** No progress within this time means the worker never started. */
+const START_TIMEOUT_MS = 15000;
+let watchdog = 0;
+
+/** Stop the current run and show why. */
+function fail(message: string) {
+  clearTimeout(watchdog);
+  worker?.terminate();
+  worker = null;
+  pending = null;
+  state.running = null;
+  state.runError = message;
+  notify();
 }
 
 let pending: { id: number; configId: string; key: string } | null = null;
 
 function onMessage(m: RunMessage) {
   if (!pending || m.id !== pending.id) return;  // a newer run has superseded this one
+  clearTimeout(watchdog);
   if (m.type === 'progress') {
     state.running = { configId: pending.configId, fraction: m.fraction, label: m.label };
   } else if (m.type === 'done') {
@@ -58,7 +78,13 @@ export async function run(force = false, configId?: string) {
   state.runError = null;
   notify();
   const req: RunRequest = { id, config: cfg, data, customCase: state.customCase ?? undefined };
-  getWorker().postMessage(req);
+  try {
+    getWorker().postMessage(req);
+  } catch (e) {
+    fail(`The computation could not start: ${(e as Error).message}`);
+    return;
+  }
+  watchdog = window.setTimeout(() => { if (pending?.id === id && state.running?.fraction === 0) fail(STALE_HELP); }, START_TIMEOUT_MS);
 }
 
 function caseChanged(cfg: Config) {
@@ -68,6 +94,7 @@ function caseChanged(cfg: Config) {
 
 export function cancel() {
   // Terminating is the only way to stop a synchronous computation in a worker.
+  clearTimeout(watchdog);
   worker?.terminate();
   worker = null;
   pending = null;
