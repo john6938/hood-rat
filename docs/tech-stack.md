@@ -1,10 +1,10 @@
-# Hood-rat: technology stack
+# RatView: technology stack
 
-A summary of how Hood-rat is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was deployed (11 December 2026). Live site: https://jb11.org/hood-rat/. Source code: https://github.com/john6938/hood-rat.
+A summary of how RatView is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was deployed (11 December 2026). Live site: https://jb11.org/hood-rat/. Source code: https://github.com/john6938/hood-rat.
 
 ## 1. Architecture in brief
 
-Hood-rat is a **static, client-side web application**. Everything runs in the user's browser: text processing, feature extraction, model fitting, calibration, validation and charting.
+RatView is a **static, client-side web application**. Everything runs in the user's browser: text processing, feature extraction, model fitting, calibration, validation and charting.
 - **No server-side code.** The web server only delivers static files.
 - **No requests to other sites.** The application loads only its own files from its own folder, including the built-in corpus.
 - **Uploaded texts never leave the browser.** They are held in memory only and are neither stored nor transmitted.
@@ -33,7 +33,7 @@ The computation runs in a **Web Worker** (a background thread), so the interface
 
 ## 3. Libraries
 
-Hood-rat has only **two runtime dependencies**. Everything else (statistics, charts, interface) is written for the project.
+RatView has only **two runtime dependencies**. Everything else (statistics, charts, interface) is written for the project.
 
 | Library | Version | Licence | Used for |
 |---|---|---|---|
@@ -91,9 +91,9 @@ All statistical functions are implemented in TypeScript as pure functions: the s
 
 ## 5. Verification
 
-Each statistical function is tested against values computed independently in Python, by library code or by a direct transcription of the published formula, never by porting Hood-rat's code (`scripts/reference_values.py`, `tests/reference/values.json`). Reference environment: Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.10.0.
+Each statistical function is tested against values computed independently in Python, by library code or by a direct transcription of the published formula, never by porting RatView's code (`scripts/reference_values.py`, `tests/reference/values.json`). Reference environment: Python 3.12.3, NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.10.0.
 
-| Hood-rat function | Independent reference |
+| RatView function | Independent reference |
 |---|---|
 | Logistic-regression calibration | scikit-learn `LogisticRegression` (unpenalised, balanced class weights) |
 | TF-IDF | scikit-learn `TfidfTransformer` |
@@ -161,6 +161,6 @@ Parsing happens entirely in the browser.
 
 ## 9. Suggested description for a paper
 
-> Hood-rat is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/hood-rat/ and its source code at https://github.com/john6938/hood-rat.
+> RatView is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/hood-rat/ and its source code at https://github.com/john6938/hood-rat.
 
 Adjust the version numbers if the software is updated before submission. `package.json` and `package-lock.json` record the exact versions used to build any given release.

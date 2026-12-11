@@ -1,4 +1,4 @@
-# Hood-rat developer guide
+# RatView developer guide
 
 ## Stack
 

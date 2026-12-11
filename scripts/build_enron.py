@@ -1,4 +1,4 @@
-"""Build Hood-rat's built-in Enron corpus from the CMU release (enron_mail_20150507.tar.gz).
+"""Build RatView's built-in Enron corpus from the CMU release (enron_mail_20150507.tar.gz).
 
 Usage:
     python3 scripts/build_enron.py corpus-raw/enron_mail_20150507.tar.gz public/corpus/enron.json

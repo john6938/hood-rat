@@ -1,8 +1,8 @@
-# Hood-rat
+# RatView
 
-**Likeli<ins>hood-rat</ins>io for authorship analysis**
+**Likelihood-<ins>rat</ins>io for authorship analysis**
 
-Hood-rat is a browser-based educational and research environment for constructing, exploring, comparing and executing likelihood-ratio (LR) systems for forensic authorship analysis. It is built around twelve methodological decisions in four stages:
+RatView is a browser-based educational and research environment for constructing, exploring, comparing and executing likelihood-ratio (LR) systems for forensic authorship analysis. It is built around twelve methodological decisions in four stages:
 - Conceptualisation;
 - Representation;
 - Computation;

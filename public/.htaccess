@@ -1,4 +1,4 @@
-# Hood-rat on Apache / LiteSpeed (cPanel hosting). Copied into dist/ by Vite; affects only this folder.
+# RatView on Apache / LiteSpeed (cPanel hosting). Copied into dist/ by Vite; affects only this folder.
 # Ignored by hosts that do not read .htaccess.
 
 AddType application/json .json

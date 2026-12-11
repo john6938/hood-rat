@@ -1,8 +1,8 @@
 {
-  "name": "hood-rat",
+  "name": "ratview",
   "private": true,
   "version": "0.1.0",
-  "description": "Hood-rat: Likelihood-ratio for authorship analysis",
+  "description": "RatView: Likelihood-ratio for authorship analysis",
   "homepage": "https://jb11.org/hood-rat/",
   "type": "module",
   "scripts": {

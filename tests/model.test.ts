@@ -110,7 +110,8 @@ describe('configuration format', () => {
   it('rejects files that are not valid configurations', () => {
     const c = JSON.parse(exportConfigs([configFromPreset('ishihara-score')]));
     expect(() => importConfigs('not json')).toThrow(/valid JSON/);
-    expect(() => parseConfig({ ...c, schema: 'other' })).toThrow(/Not a Hood-rat/);
+    expect(() => parseConfig({ ...c, schema: 'other' })).toThrow(/Not a RatView/);
+    expect(parseConfig({ ...c, schema: 'hood-rat/config' }).schema).toBe('ratview/config'); // files saved before the rename
     expect(() => parseConfig({ ...c, version: 99 })).toThrow(/version/);
     expect(() => parseConfig({ ...c, data: { ...c.data, split: [0.5, 0.5, 0.5] } })).toThrow(/sum to 1/);
     expect(() => parseConfig({ ...c, decisions: { ...c.decisions, features: { selected: 'x' } } })).toThrow(/list/);
