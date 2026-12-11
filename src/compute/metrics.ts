@@ -12,7 +12,8 @@ const log2OnePlusExp = (z: number) => (z > 35 ? z / LN2 : Math.log1p(Math.exp(z)
 
 const wmean = (xs: number[], f: (x: number) => number, w?: number[]) => {
   let s = 0, t = 0;
-  xs.forEach((x, i) => { const wi = w ? w[i] : 1; s += wi * f(x); t += wi; });
+  // Zero-weight items (authors not drawn in a bootstrap replicate) are skipped: their LR may be ±∞.
+  xs.forEach((x, i) => { const wi = w ? w[i] : 1; if (wi === 0) return; s += wi * f(x); t += wi; });
   return t > 0 ? s / t : NaN;
 };
 

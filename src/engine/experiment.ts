@@ -61,6 +61,8 @@ export interface ExperimentResult {
   seed: number;
   datasetName: string;
   split: { train: string[]; cal: string[]; test: string[] };
+  /** All author ids, indexed as in the pair records. */
+  authors: string[];
   docsPerSet: { train: number; cal: number; test: number };
   vocab: Vocabulary;
   transform: { kind: Representation; idf?: number[]; mean?: number[]; sd?: number[] };
@@ -296,6 +298,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     key: computationKey(c), mode: c.data.mode, configName: c.meta.name, created: new Date().toISOString(), seed: c.data.seed,
     datasetName: simulation ? 'Synthetic corpus' : data!.name,
     split: { train: sp.train.map((a) => authorIds[a]), cal: sp.cal.map((a) => authorIds[a]), test: sp.test.map((a) => authorIds[a]) },
+    authors: authorIds,
     docsPerSet: { train: trainDocs.length, cal: calDocs.length, test: testDocs.length },
     vocab,
     transform: { kind: tf.kind, idf: tf.idf && Array.from(tf.idf), mean: tf.mean && Array.from(tf.mean), sd: tf.sd && Array.from(tf.sd) },
