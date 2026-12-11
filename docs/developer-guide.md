@@ -76,6 +76,8 @@ src/
 
 The knowledge-base tests check that every option has three explanation levels and only cites references that exist.
 
+References live in `src/kb/references.ts` as structured fields (kind, authors, journal or book, volume, issue, pages, publisher, DOI or URL, optional free copy) and are formatted in APA 7 by `apaSegments`/`formatReference`. Cite a work in knowledge-base prose as “Surname (year)”, “Surname & Surname year” or “Surname et al. year”: `findCitations` recognises the citation and `prose()` (in `src/ui/cite.ts`) renders it as a link to the References page. A group author can give a short citation name (`cite: 'ENFSI'`). A test lists the expected matches.
+
 ### Adding a rule
 
 Add a `Rule` to `src/rules/rules.ts`: `id`, `description`, and `check(config)` returning findings or `null`. A finding has:

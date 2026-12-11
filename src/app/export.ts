@@ -20,11 +20,17 @@ export function citedRefs(cfg: Config): string[] {
   const p = PRESETS.find((x) => x.id === cfg.meta.presetId);
   (p?.refs ?? []).forEach((k) => keys.add(k));
   if (cfg.data.corpus === 'enron' && cfg.data.mode === 'empirical') keys.add('klimt2004');
-  return [...keys].filter((k) => REFERENCES[k]).sort();
+  return [...keys].filter((k) => REFERENCES[k]).sort(apaOrder);
 }
 
-export function referencesText(keys: string[]): string {
-  return keys.map((k) => `${formatReference(REFERENCES[k])}${REFERENCES[k].checked ? '' : '  [to verify]'}`).join('\n');
+/** APA reference-list order: first author's surname, then year. */
+export const apaOrder = (a: string, b: string) => {
+  const ra = REFERENCES[a], rb = REFERENCES[b];
+  return ra.authors[0][0].localeCompare(rb.authors[0][0], 'en') || String(ra.year).localeCompare(String(rb.year)) || a.localeCompare(b);
+};
+
+export function referencesText(keys: string[], style: 'text' | 'markdown' = 'text'): string {
+  return keys.map((k) => `${formatReference(REFERENCES[k], style)}${REFERENCES[k].checked ? '' : '  [to verify]'}`).join('\n');
 }
 
 export function methodsMarkdown(cfg: Config, a: Assessment, r: ExperimentResult | null): string {
@@ -61,7 +67,7 @@ export function methodsMarkdown(cfg: Config, a: Assessment, r: ExperimentResult 
     if (r!.case) L.push(`Case (${r!.case.qLabel} vs ${r!.case.kLabel}): log10 LR = ${r!.case.log10LR.toFixed(2)}${cfg.decisions.reporting.selected.includes('verbal') ? ` (${verbal(r!.case.log10LR).sentence})` : ''}. The LR is conditional on the propositions, relevant population, data and model assumptions stated above; it is not a probability of authorship.`);
     if (r!.warnings.length) L.push('', `Warnings: ${r!.warnings.join(' ')}`);
   }
-  L.push('', '## References', '', referencesText(citedRefs(cfg)).split('\n').map((x) => `- ${x}`).join('\n'));
+  L.push('', '## References', '', referencesText(citedRefs(cfg), 'markdown').split('\n').map((x) => `- ${x}`).join('\n'));
   return L.join('\n');
 }
 

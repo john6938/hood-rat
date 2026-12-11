@@ -378,6 +378,15 @@ td.ratebars { display: table-cell; }
 .lvl p { margin: 4px 0 0; }
 .refs { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 12.5px; }
 .ref { padding-left: 14px; text-indent: -14px; }
+.refs-full { gap: 10px; font-size: 13px; }
+.refs-full .ref { padding: 4px 8px 4px 30px; text-indent: -22px; border-radius: 6px; position: relative; overflow-wrap: anywhere; }
+.refs-full .ref.focus { background: color-mix(in srgb, var(--primary-soft) 100%, transparent); outline: 1px solid var(--primary-line); }
+.refs-full a { color: var(--accent-text); }
+.ref-note { display: block; text-indent: 0; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ref .tag-verify { margin-left: 6px; text-indent: 0; }
+a.cite { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+a.cite:hover, a.cite:focus-visible { color: var(--accent-text); text-decoration-style: solid; }
+.cites { font-size: 13px; }
 
 /* ---------- dialogs ---------- */
 dialog.modal { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--panel); color: var(--text); }

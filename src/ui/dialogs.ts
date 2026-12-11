@@ -1,5 +1,5 @@
 /** Modal dialogs and the explanation drawer. */
-import { citedRefs, equationsLatex, methodsMarkdown, referencesText, resultsCsv } from '../app/export';
+import { apaOrder, citedRefs, equationsLatex, methodsMarkdown, referencesText, resultsCsv } from '../app/export';
 import { exportConfigs, importConfigs } from '../app/persist';
 import { run } from '../app/runner';
 import { active, addConfig, derived, newFromPreset, notify, rename, restore, result, setData, state, toast } from '../app/store';
@@ -11,37 +11,37 @@ import { LIMITS, readFiles, UploadError, filesFromDrop } from '../corpus/upload'
 import { loadBuiltinCorpus } from '../corpus/builtin';
 import { DECISION_BY_ID } from '../kb/decisions';
 import { GLOSSARY } from '../kb/concepts';
-import { formatReference, REFERENCES } from '../kb/references';
+import { apaSegments, doiUrl, REFERENCES, type Reference } from '../kb/references';
+import { citeList, prose } from './cite';
 import { statusChip } from '../views/decision';
 import { download, fmtInt, h, icon, slug } from './dom';
 import { tex } from './math';
 
-const refLine = (k: string) => h('li', { class: 'ref' }, formatReference(REFERENCES[k]), REFERENCES[k].checked ? null : h('span', { class: 'tag tag-verify', 'data-tip': 'Not yet checked against the original publication' }, 'to verify'));
 
 export function renderDrawer(): HTMLElement | null {
   if (!ui.drawer) return null;
   const d = DECISION_BY_ID[ui.drawer.decision], o = ui.drawer.option ? d.options.find((x) => x.id === ui.drawer!.option) : undefined;
   const level = state.level;
-  const list = (title: string, xs?: string[]) => (xs?.length ? [h('h4', null, title), h('ul', null, xs.map((x) => h('li', null, x)))] : null);
+  const list = (title: string, xs?: string[]) => (xs?.length ? [h('h4', null, title), h('ul', null, xs.map((x) => h('li', null, prose(x))))] : null);
   const body = o ? [
     h('div', { class: 'eyebrow' }, `Decision ${d.num} · ${d.title}`),
     h('h2', { id: 'drawer-title' }, o.name, ' ', statusChip(o.status)),
     o.aka?.length ? h('p', { class: 'small muted' }, `Also called: ${o.aka.join(', ')}`) : null,
     h('p', { class: 'lead' }, o.short),
-    h('div', { class: 'levels' }, (['intro', 'intermediate', 'advanced'] as const).map((l) => h('div', { class: `lvl ${l === level ? 'on' : ''}` }, h('div', { class: 'label-caps' }, { intro: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' }[l]), h('p', null, o.explain[l])))),
+    h('div', { class: 'levels' }, (['intro', 'intermediate', 'advanced'] as const).map((l) => h('div', { class: `lvl ${l === level ? 'on' : ''}` }, h('div', { class: 'label-caps' }, { intro: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' }[l]), h('p', null, prose(o.explain[l]))))),
     o.formula?.length ? [h('h4', null, 'Formula'), o.formula.map((f) => [tex(f.tex, true), f.caption ? h('p', { class: 'small' }, f.caption) : null, f.vars?.length ? h('dl', { class: 'vars' }, f.vars.flatMap(([s, m]) => [h('dt', null, tex(s)), h('dd', null, m)])) : null])] : null,
     o.example ? [h('h4', null, 'Example'), h('pre', { class: 'code' }, o.example)] : null,
     list('Assumptions', o.assumptions), list('Advantages', o.pros), list('Limitations', o.cons),
-    o.forensic ? [h('h4', null, 'Forensic implications'), h('p', null, o.forensic)] : null,
+    o.forensic ? [h('h4', null, 'Forensic implications'), h('p', null, prose(o.forensic))] : null,
     o.io ? h('p', { class: 'small muted' }, `Input: ${o.io.in} → output: ${o.io.out}`) : null,
-    o.refs?.length ? [h('h4', null, 'References'), h('ul', { class: 'refs' }, o.refs.filter((k) => REFERENCES[k]).map(refLine))] : null,
+    o.refs?.length ? [h('h4', null, 'References'), h('p', { class: 'cites' }, citeList(o.refs))] : null,
   ] : [
     h('div', { class: 'eyebrow' }, `Decision ${d.num}`),
     h('h2', { id: 'drawer-title' }, d.title),
     h('p', { class: 'lead' }, d.question),
-    h('div', { class: 'levels' }, (['intro', 'intermediate', 'advanced'] as const).map((l) => h('div', { class: `lvl ${l === level ? 'on' : ''}` }, h('div', { class: 'label-caps' }, { intro: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' }[l]), h('p', null, d.explain[l])))),
-    h('h4', null, 'Options'), h('ul', null, d.options.map((x) => h('li', null, h('strong', null, x.name), ' — ', x.short, ' ', statusChip(x.status)))),
-    d.refs?.length ? [h('h4', null, 'References'), h('ul', { class: 'refs' }, d.refs.filter((k) => REFERENCES[k]).map(refLine))] : null,
+    h('div', { class: 'levels' }, (['intro', 'intermediate', 'advanced'] as const).map((l) => h('div', { class: `lvl ${l === level ? 'on' : ''}` }, h('div', { class: 'label-caps' }, { intro: 'Introductory', intermediate: 'Intermediate', advanced: 'Advanced' }[l]), h('p', null, prose(d.explain[l]))))),
+    h('h4', null, 'Options'), h('ul', null, d.options.map((x) => h('li', null, h('strong', null, x.name), ' — ', prose(x.short), ' ', statusChip(x.status)))),
+    d.refs?.length ? [h('h4', null, 'References'), h('p', { class: 'cites' }, citeList(d.refs))] : null,
   ];
   return h('aside', { class: 'drawer', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'drawer-title' },
     h('button', { class: 'icon-btn drawer-close', 'aria-label': 'Close explanation', onclick: closeDrawer, 'data-focus': 'drawer-close' }, icon('cross')),
@@ -73,9 +73,9 @@ export function renderDialog(): HTMLElement | null {
 function presets() {
   const group = (kind: string, title: string, note: string) => h('section', null, h('h3', { class: 'sub-title' }, title), h('p', { class: 'small muted' }, note),
     PRESETS.filter((p) => p.kind === kind).map((p) => h('div', { class: 'preset' },
-      h('div', null, h('strong', null, p.name), h('p', { class: 'small' }, p.summary),
-        p.refs?.length ? h('p', { class: 'small muted' }, p.refs.map((k) => formatReference(REFERENCES[k])).join(' · ')) : null,
-        p.deviations?.length ? h('details', { class: 'small' }, h('summary', null, 'Simplifications and deviations'), h('ul', null, p.deviations.map((x) => h('li', null, x)))) : null),
+      h('div', null, h('strong', null, p.name), h('p', { class: 'small' }, prose(p.summary)),
+        p.refs?.length ? h('p', { class: 'small muted' }, 'Based on ', citeList(p.refs), '.') : null,
+        p.deviations?.length ? h('details', { class: 'small' }, h('summary', null, 'Simplifications and deviations'), h('ul', null, p.deviations.map((x) => h('li', null, prose(x))))) : null),
       h('button', { class: 'btn', onclick: () => { newFromPreset(p.id); closeDialog(); } }, 'Use'))));
   return shell('Start a configuration',
     group('published', 'Based on published systems', 'Inspired by the cited work, with the simplifications listed. Not exact reproductions: none has been verified against the original publication.'),
@@ -274,11 +274,31 @@ function help() {
     h('p', { class: 'small muted' }, 'Hood-rat v0.1 · jb11.org/hood-rat'));
 }
 
+let scrolledTo: string | null = null;
+onDialogClose(() => { scrolledTo = null; });
+
+function refEntry(r: Reference, focus: boolean) {
+  const link = doiUrl(r) ?? r.url;
+  const ext = (href: string, label: string) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, label);
+  return h('li', { class: `ref${focus ? ' focus' : ''}`, id: `ref-${r.key}` },
+    apaSegments(r).map((x) => (x.i ? h('i', null, x.t) : x.t)),
+    link ? [' ', ext(link, link)] : null,
+    r.free ? [' ', h('span', { class: 'ref-extra' }, '(', ext(r.free, 'free copy'), ')')] : null,
+    r.note ? h('span', { class: 'ref-note' }, r.note) : null,
+    r.checked ? null : h('span', { class: 'tag tag-verify', 'data-tip': 'Not yet checked against the original publication' }, 'to verify'));
+}
+
 function references() {
-  const keys = Object.keys(REFERENCES).sort();
+  const keys = Object.keys(REFERENCES).sort(apaOrder);
+  const focus = ui.refFocus;
+  if (focus && scrolledTo !== focus) {
+    scrolledTo = focus;
+    requestAnimationFrame(() => document.getElementById(`ref-${focus}`)?.scrollIntoView({ block: 'center' }));
+  }
+  const withLink = keys.filter((k) => REFERENCES[k].doi || REFERENCES[k].url).length;
   return shell('References',
-    h('p', { class: 'small muted' }, `${keys.length} works. Entries marked “to verify” have not yet been checked against the original publication.`),
-    h('ul', { class: 'refs' }, keys.map(refLine)));
+    h('p', { class: 'small muted' }, `${keys.length} works, in APA (7th edition) style. ${withLink} link to the work itself: through its DOI where it has one, otherwise to the publisher or archive. Links open in a new tab; some publishers require a subscription, and “free copy” marks an openly available version. Entries marked “to verify” have not yet been checked against the original publication.`),
+    h('ul', { class: 'refs refs-full' }, keys.map((k) => refEntry(REFERENCES[k], k === focus))));
 }
 
 function renameDialog() {

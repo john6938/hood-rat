@@ -21,7 +21,7 @@ for (const st of STAGES) {
 }
 L.push('## Presets', '', '| Preset | Kind | Summary |', '|---|---|---|', ...PRESETS.map((p) => `| ${p.name} | ${p.kind} | ${p.summary} |`), '');
 for (const p of PRESETS.filter((x) => x.deviations?.length)) L.push(`**${p.name}** — simplifications: ${p.deviations!.join(' ')}`, '');
-L.push('## References', '', 'All entries are marked unchecked until verified against the original publication.', '', ...Object.keys(REFERENCES).sort().map((k) => `- \`${k}\` — ${formatReference(REFERENCES[k])}`), '');
+L.push('## References', '', 'APA 7th edition. All entries are marked unchecked until verified against the original publication.', '', ...Object.values(REFERENCES).sort((a, b) => a.authors[0][0].localeCompare(b.authors[0][0], 'en') || String(a.year).localeCompare(String(b.year))).map((r) => `- ${formatReference(r, 'markdown')} (key \`${r.key}\`)`), '');
 writeFileSync('docs/knowledge-base.md', L.join('\n'));
 
 const R = ['# Compatibility rules', '', '_Generated from `src/rules/rules.ts` by `npm run docs:kb`._', '',

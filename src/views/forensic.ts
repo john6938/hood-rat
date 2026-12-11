@@ -3,7 +3,7 @@ import { notify, select, setView } from '../app/store';
 import { DECISION_BY_ID, DECISIONS } from '../kb/decisions';
 import { ENFSI_BANDS, HD_TIP, HP_TIP, VERBAL_CRITICISM, verbal } from '../kb/concepts';
 import { first, has, param } from '../kb/params';
-import { REFERENCES } from '../kb/references';
+import { citeList, prose } from '../ui/cite';
 import { modeBadge } from '../ui/charts';
 import { fmt, fmtInt, fmtLR, h, icon, s } from '../ui/dom';
 import { caseLine, resultBanner, staleWrap, type ViewCtx } from './context';
@@ -81,9 +81,9 @@ export function renderForensic(c: ViewCtx): HTMLElement {
 function criticismBody() {
   return [
     h('p', { class: 'small muted' }, VERBAL_CRITICISM.status),
-    h('ul', null, VERBAL_CRITICISM.points.map((p) => h('li', null, p))),
-    h('p', { class: 'small' }, VERBAL_CRITICISM.counterpoint),
-    h('p', { class: 'small muted' }, 'Sources: ', [...VERBAL_CRITICISM.refs, ...VERBAL_CRITICISM.counterRefs].map((k) => `${REFERENCES[k].authors.split(',')[0]} (${REFERENCES[k].year})`).join('; '), '.'),
+    h('ul', null, VERBAL_CRITICISM.points.map((p) => h('li', null, prose(p)))),
+    h('p', { class: 'small' }, prose(VERBAL_CRITICISM.counterpoint)),
+    h('p', { class: 'small muted' }, 'Sources: ', citeList([...VERBAL_CRITICISM.refs, ...VERBAL_CRITICISM.counterRefs]), '.'),
   ];
 }
 const criticism = () => h('section', { class: 'card' }, h('h3', null, 'The case against verbal scales'), criticismBody());

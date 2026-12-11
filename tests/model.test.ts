@@ -204,3 +204,21 @@ describe('corpus upload', () => {
     expect(() => parseCorpus([{ path: 'a/1.txt', bytes: new Uint8Array([0xff, 0xfe, 0x41]) }])).toThrow(UploadError);
   });
 });
+
+import { apaSegments, findCitations, formatReference } from '../src/kb/references';
+describe('references', () => {
+  it('formats APA 7 references with DOI links', () => {
+    expect(formatReference(REFERENCES.morrison2011)).toBe('Morrison, G. S. (2011). Measuring the validity and reliability of forensic likelihood-ratio systems. Science & Justice, 51(3), 91–98. https://doi.org/10.1016/j.scijus.2011.03.002');
+    expect(formatReference(REFERENCES.aitken2004book)).toBe('Aitken, C. G. G., & Taroni, F. (2004). Statistics and the evaluation of evidence for forensic scientists (2nd ed.). Wiley. https://doi.org/10.1002/0470011238');
+    expect(formatReference(REFERENCES.carne2020)).toBe('Carne, M., & Ishihara, S. (2020). Feature-based forensic text comparison using a Poisson model for likelihood ratio estimation. In Proceedings of the 18th Annual Workshop of the Australasian Language Technology Association (pp. 32–42). Australasian Language Technology Association. https://aclanthology.org/2020.alta-1.4/');
+    expect(formatReference(REFERENCES.ishihara2021, 'markdown')).toContain('*Forensic Science International, 327*, Article 110980.');
+    expect(apaSegments(REFERENCES.enfsi2015).map((s) => s.t).join('')).toBe('European Network of Forensic Science Institutes. (2015). ENFSI guideline for evaluative reporting in forensic science.');
+  });
+  it('links author–year citations in prose', () => {
+    const t = 'See Ishihara (2017), Carne & Ishihara 2020, Brümmer & du Preez 2006, Morrison et al. 2021, ENFSI 2015 and Nini et al. 2024; not Ishihara 2099.';
+    expect(findCitations(t).map((m) => m.key)).toEqual(['ishihara2017', 'carne2020', 'brummer2006', 'morrison2021', 'enfsi2015', 'nini2024']);
+  });
+  it('every reference has a link unless it is a book without a DOI or a placeholder', () => {
+    for (const r of Object.values(REFERENCES)) if (!['mosteller1964', 'silverman1986', 'morrison-verbal'].includes(r.key)) expect(r.doi ?? r.url, r.key).toBeTruthy();
+  });
+});
