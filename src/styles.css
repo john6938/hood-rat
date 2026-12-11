@@ -398,6 +398,12 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .6); }
 .dropzone:focus, .dropzone:hover { border-color: var(--primary); }
 .upload-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .upload-status { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+.case-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr) 220px; gap: 8px 12px; align-items: center; margin: 8px 0 4px; }
+.case-grid .label-caps { margin: 0; }
+.case-grid select { width: 100%; }
+.modal-footer { position: sticky; bottom: -22px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 8px -22px -22px; padding: 12px 22px; background: var(--panel); border-top: 1px solid var(--border); }
+.modal-footer > span { margin-right: auto; }
+@media (max-width: 640px) { .case-grid { grid-template-columns: minmax(0, 1fr); } .case-grid > span:empty, .case-grid > .label-caps { display: none; } }
 .case-texts { display: grid; gap: 8px; }
 .case-texts label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 

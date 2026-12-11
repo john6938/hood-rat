@@ -3,8 +3,10 @@ import { citedRefs, equationsLatex, methodsMarkdown, referencesText, resultsCsv 
 import { exportConfigs, importConfigs } from '../app/persist';
 import { run } from '../app/runner';
 import { active, addConfig, derived, newFromPreset, notify, rename, restore, result, setData, state, toast } from '../app/store';
-import { closeDialog, closeDrawer, ui } from '../app/ui';
+import { closeDialog, closeDrawer, onDialogClose, ui } from '../app/ui';
 import { PRESETS } from '../config/presets';
+import type { DataSpec } from '../config/schema';
+import { type Dataset, splitAuthors } from '../engine/experiment';
 import { LIMITS, readFiles, UploadError, filesFromDrop } from '../corpus/upload';
 import { loadBuiltinCorpus } from '../corpus/builtin';
 import { DECISION_BY_ID } from '../kb/decisions';
@@ -91,18 +93,36 @@ function history() {
 }
 
 let uploadBusy = false;
+
+/**
+ * The Data dialog edits a draft. Nothing changes (and nothing is recomputed) until Apply;
+ * closing the dialog or Discard drops the draft.
+ */
+interface DataDraft { cfgId: string; data: DataSpec; custom: { q: string; k: string }; upload?: { dataset: Dataset | null; notes: string[] } }
+let draft: DataDraft | null = null;
+onDialogClose(() => { draft = null; });
+
+const CHANGE_NAMES: Record<string, string> = { corpus: 'corpus', seed: 'seed', split: 'split', maxDifferentPairs: 'pair limit', simulation: 'simulation settings', case: 'case' };
+
 function data() {
-  const cfg = active(), d = cfg.data;
+  const cfg = active();
+  if (!draft || draft.cfgId !== cfg.meta.id) draft = { cfgId: cfg.meta.id, data: structuredClone(cfg.data), custom: { q: state.customCase?.q ?? '', k: state.customCase?.k ?? '' } };
+  const dr = draft, d = dr.data;
+  const upd = (fn: (x: DataSpec) => void) => { fn(d); notify(); };
+  const upload = dr.upload ? dr.upload.dataset : state.upload, uploadNotes = dr.upload ? dr.upload.notes : state.uploadNotes;
+  const customChanged = () => dr.custom.q !== (state.customCase?.q ?? '') || dr.custom.k !== (state.customCase?.k ?? '');
+  const changed = Object.keys(CHANGE_NAMES).filter((k) => JSON.stringify((d as unknown as Record<string, unknown>)[k]) !== JSON.stringify((cfg.data as unknown as Record<string, unknown>)[k]));
+  const dirty = () => changed.length > 0 || !!dr.upload || customChanged();
+
   const num = (label: string, value: number, min: number, max: number, step: number, set: (v: number) => void, tip: string) =>
-    h('div', { class: 'param' }, h('label', { 'data-tip': tip }, label, h('input', { type: 'number', class: 'num', value: String(value), min, max, step, onchange: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); if (Number.isFinite(v)) set(Math.min(max, Math.max(min, v))); } })));
+    h('div', { class: 'param' }, h('label', { 'data-tip': tip }, label, h('input', { type: 'number', class: 'num', value: String(value), min, max, step, onchange: (e: Event) => { const v = Number((e.target as HTMLInputElement).value); if (Number.isFinite(v)) upd(() => set(Math.min(max, Math.max(min, v)))); } })));
   const onFiles = async (files: File[]) => {
     if (!files.length) return;
     uploadBusy = true; ui.message = null; notify();
     try {
       const p = await readFiles(files);
-      state.upload = p.dataset; state.uploadNotes = p.notes;
-      if (cfg.data.corpus !== 'upload') setData('Corpus: uploaded', (x) => { x.corpus = 'upload'; }); else void run(true);
-      toast('Corpus loaded', p.notes[0]);
+      dr.upload = { dataset: p.dataset, notes: p.notes };
+      d.corpus = 'upload';
     } catch (e) {
       ui.message = e instanceof UploadError ? e.message : `Could not read the files: ${(e as Error).message}`;
     } finally { uploadBusy = false; notify(); }
@@ -111,13 +131,38 @@ function data() {
     const el = h('input', { type: 'file', class: 'visually-hidden', ...attrs, onchange: (e: Event) => { void onFiles([...((e.target as HTMLInputElement).files ?? [])]); } });
     return h('label', { class: 'btn', 'data-tip': tip }, el, label);
   };
-  const testAuthors = result(cfg).r?.split.test ?? [];
-  const authorName = (id: string) => result(cfg).r?.authorNames?.[id] ?? id;
+
+  // Test authors under the draft's corpus, split and seed (the same split the engine will use).
+  const ds = d.corpus === 'enron' ? state.corpus.data : upload;
+  if (d.mode === 'empirical' && d.corpus === 'enron' && !ds && state.corpus.status === 'idle') void loadBuiltinCorpus();
+  const all = ds ? ds.authors.map((a) => ({ id: a.id, name: a.name ?? a.id, n: a.docs.length })) : [];
+  const test = all.length ? splitAuthors(all.length, d.split, d.seed).test.map((i) => all[i]) : [];
+  const qa = test.find((a) => a.id === d.case.questionedAuthor) ?? test[0];
+  const ka = test.find((a) => a.id === d.case.knownAuthor) ?? qa;
+  const qDoc = qa ? Math.min(d.case.questionedDoc ?? 1, qa.n - 1) : 0;
+  let kDoc = ka ? Math.min(d.case.knownDoc ?? 0, ka.n - 1) : 0;
+  if (qa && ka && qa.id === ka.id && kDoc === qDoc) kDoc = qDoc === 0 ? 1 : 0;
+  const authorSelect = (label: string, cur: typeof qa, set: (x: DataSpec['case'], id: string) => void) =>
+    h('select', { 'aria-label': `${label} author`, onchange: (e: Event) => upd((x) => set(x.case, (e.target as HTMLSelectElement).value)) },
+      test.map((a) => h('option', { value: a.id, selected: a.id === cur?.id }, `${a.name} (${a.n} documents)`)));
+  const docSelect = (label: string, author: typeof qa, cur: number, disabled: number | null, set: (x: DataSpec['case'], i: number) => void) =>
+    h('select', { 'aria-label': `${label} document`, onchange: (e: Event) => upd((x) => set(x.case, Number((e.target as HTMLSelectElement).value))) },
+      Array.from({ length: author?.n ?? 0 }, (_, i) => h('option', { value: i, selected: i === cur, disabled: i === disabled }, `Document ${i + 1}${i === disabled ? ' (the questioned text)' : ''}`)));
+
+  const caseRows = h('div', { class: 'case-grid' },
+    h('span'), h('span', { class: 'label-caps' }, 'Author'), h('span', { class: 'label-caps' }, 'Document'),
+    h('strong', null, 'Questioned text'),
+    authorSelect('Questioned', qa, (c, id) => { c.questionedAuthor = id; c.questionedDoc = Math.min(c.questionedDoc ?? 1, (test.find((a) => a.id === id)?.n ?? 1) - 1); }),
+    docSelect('Questioned', qa, qDoc, null, (c, i) => { c.questionedDoc = i; }),
+    h('strong', null, 'Known text'),
+    authorSelect('Known', ka, (c, id) => { c.knownAuthor = id; c.knownDoc = Math.min(c.knownDoc ?? 0, (test.find((a) => a.id === id)?.n ?? 1) - 1); }),
+    docSelect('Known', ka, kDoc, qa && ka && qa.id === ka.id ? qDoc : null, (c, i) => { c.knownDoc = i; }));
+
   const empirical = h('section', null,
     h('h3', { class: 'sub-title' }, 'Corpus'),
     h('div', { class: 'segmented' },
-      h('button', { class: d.corpus === 'enron' ? 'on' : '', onclick: () => { setData('Corpus: Enron', (x) => { x.corpus = 'enron'; }); void loadBuiltinCorpus(); } }, 'Enron (built-in)'),
-      h('button', { class: d.corpus === 'upload' ? 'on' : '', onclick: () => setData('Corpus: uploaded', (x) => { x.corpus = 'upload'; }) }, 'Your own corpus')),
+      h('button', { class: d.corpus === 'enron' ? 'on' : '', onclick: () => { upd((x) => { x.corpus = 'enron'; }); void loadBuiltinCorpus(); } }, 'Enron (built-in)'),
+      h('button', { class: d.corpus === 'upload' ? 'on' : '', onclick: () => upd((x) => { x.corpus = 'upload'; }) }, 'Your own corpus')),
     d.corpus === 'enron' ? h('p', { class: 'small' }, `Sent email of ${state.corpus.meta ? (state.corpus.meta.counts as Record<string, number>).authors : 120} Enron employees, cut into 500-word documents (4–20 per author), quoted text removed and email addresses, URLs and phone numbers masked. Source: CMU Enron Email Dataset (Klimt & Yang 2004).`) :
       h('div', { class: 'upload' },
         h('div', { class: 'dropzone', tabindex: '0', ondragover: (e: DragEvent) => e.preventDefault(), ondrop: async (e: DragEvent) => { e.preventDefault(); if (e.dataTransfer) void onFiles(await filesFromDrop(e.dataTransfer)); } },
@@ -131,45 +176,66 @@ function data() {
           h('li', null, `Plain text in UTF-8. Limits: ${LIMITS.totalBytes / 1048576} MB in total, ${fmtInt(LIMITS.files)} files, ${LIMITS.fileBytes / 1048576} MB per file.`),
           h('li', null, 'Each author needs at least 2 texts; at least about 20 authors are needed for meaningful calibration.'),
           h('li', null, 'Your texts stay in this browser’s memory only: they are never uploaded to a server or stored. Close the tab or press “Clear” to remove them.')),
-        state.upload ? h('div', { class: 'upload-status' }, h('strong', null, state.upload.name), h('ul', { class: 'small' }, state.uploadNotes.map((n) => h('li', null, n))),
-          h('button', { class: 'btn ghost', onclick: () => { state.upload = null; state.uploadNotes = []; notify(); toast('Uploaded corpus cleared'); } }, icon('trash', 14), ' Clear')) : null),
+        upload ? h('div', { class: 'upload-status' }, h('strong', null, upload.name), dr.upload ? h('span', { class: 'tag' }, 'not applied yet') : null, h('ul', { class: 'small' }, uploadNotes.map((n) => h('li', null, n))),
+          h('button', { class: 'btn ghost', onclick: () => { dr.upload = { dataset: null, notes: [] }; notify(); } }, icon('trash', 14), ' Clear')) : null),
     h('h3', { class: 'sub-title' }, 'Validation data'),
     h('div', { class: 'param-grid' },
-      num('Training %', Math.round(d.split[0] * 100), 10, 90, 5, (v) => setData(`Split: training ${v}%`, (x) => { const rest = 1 - v / 100, r2 = x.split[1] / (x.split[1] + x.split[2]); x.split = [v / 100, rest * r2, rest * (1 - r2)]; }), 'Proportion of authors used to choose the vocabulary and model the population'),
-      num('Calibration %', Math.round(d.split[1] * 100), 5, 80, 5, (v) => setData(`Split: calibration ${v}%`, (x) => { const t = Math.max(0.05, 1 - x.split[0] - v / 100); x.split = [1 - v / 100 - t, v / 100, t]; }), 'Authors whose pairs train the score-to-LR model'),
+      num('Training %', Math.round(d.split[0] * 100), 10, 90, 5, (v) => { const rest = 1 - v / 100, r2 = d.split[1] / (d.split[1] + d.split[2]); d.split = [v / 100, rest * r2, rest * (1 - r2)]; }, 'Proportion of authors used to choose the vocabulary and model the population'),
+      num('Calibration %', Math.round(d.split[1] * 100), 5, 80, 5, (v) => { const t = Math.max(0.05, 1 - d.split[0] - v / 100); d.split = [1 - v / 100 - t, v / 100, t]; }, 'Authors whose pairs train the score-to-LR model'),
       h('div', { class: 'param' }, h('label', null, 'Test %', h('output', null, ` ${Math.round(d.split[2] * 100)}`))),
-      num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => setData(`Seed ${v}`, (x) => { x.seed = v; }), 'Random seed for the split and pair sampling: the same seed reproduces the same results'),
-      num('Max different-author pairs', d.maxDifferentPairs, 500, 50000, 500, (v) => setData(`Max DA pairs ${v}`, (x) => { x.maxDifferentPairs = v; }), 'Per set; sampled with the seed')),
+      num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => { d.seed = v; }, 'Random seed for the split and pair sampling: the same seed reproduces the same results'),
+      num('Max different-author pairs', d.maxDifferentPairs, 500, 50000, 500, (v) => { d.maxDifferentPairs = v; }, 'Per set; sampled with the seed')),
     h('h3', { class: 'sub-title' }, 'The case'),
     h('div', { class: 'segmented' },
-      h('button', { class: d.case.source === 'test' ? 'on' : '', onclick: () => setData('Case: from test authors', (x) => { x.case = { source: 'test' }; }) }, 'Two test documents'),
-      h('button', { class: d.case.source === 'custom' ? 'on' : '', onclick: () => setData('Case: own texts', (x) => { x.case = { source: 'custom' }; }) }, 'Your own texts')),
-    d.case.source === 'test' ? h('div', { class: 'param-grid' },
-      h('div', { class: 'param' }, h('label', null, 'Questioned author', h('select', { onchange: (e: Event) => setData('Case: questioned author', (x) => { x.case.questionedAuthor = (e.target as HTMLSelectElement).value; }) }, testAuthors.map((a) => h('option', { value: a, selected: a === (d.case.questionedAuthor ?? testAuthors[0]) }, authorName(a)))))),
-      h('div', { class: 'param' }, h('label', null, 'Known author', h('select', { onchange: (e: Event) => setData('Case: known author', (x) => { x.case.knownAuthor = (e.target as HTMLSelectElement).value; }) }, testAuthors.map((a) => h('option', { value: a, selected: a === (d.case.knownAuthor ?? d.case.questionedAuthor ?? testAuthors[0]) }, authorName(a)))))),
-      num('Questioned document', (d.case.questionedDoc ?? 1) + 1, 1, 20, 1, (v) => setData('Case: questioned document', (x) => { x.case.questionedDoc = v - 1; }), 'Document number within the author'),
-      num('Known document', (d.case.knownDoc ?? 0) + 1, 1, 20, 1, (v) => setData('Case: known document', (x) => { x.case.knownDoc = v - 1; }), 'Document number within the author'),
-      testAuthors.length ? null : h('p', { class: 'small muted' }, 'Run the system once to list the test authors.')) :
-      h('div', { class: 'case-texts' },
-        h('label', null, 'Questioned text', h('textarea', { rows: 5, placeholder: 'Paste the questioned text', onchange: (e: Event) => { state.customCase = { q: (e.target as HTMLTextAreaElement).value, k: state.customCase?.k ?? '' }; void run(true); } }, state.customCase?.q ?? '')),
-        h('label', null, 'Known text', h('textarea', { rows: 5, placeholder: 'Paste the known text', onchange: (e: Event) => { state.customCase = { k: (e.target as HTMLTextAreaElement).value, q: state.customCase?.q ?? '' }; void run(true); } }, state.customCase?.k ?? '')),
+      h('button', { class: d.case.source === 'test' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'test' }; }) }, 'Two test documents'),
+      h('button', { class: d.case.source === 'custom' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'custom' }; }) }, 'Your own texts')),
+    d.case.source === 'test'
+      ? (test.length ? [caseRows, h('p', { class: 'small muted' }, `Only the ${test.length} test authors can be used: the others were used to build and calibrate the system. Documents are numbered in date order.`)]
+        : h('p', { class: 'small muted' }, ds ? 'No test authors with this split.' : 'Loading the corpus…'))
+      : h('div', { class: 'case-texts' },
+        h('label', null, 'Questioned text', h('textarea', { rows: 5, placeholder: 'Paste the questioned text', oninput: (e: Event) => { dr.custom.q = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.q)),
+        h('label', null, 'Known text', h('textarea', { rows: 5, placeholder: 'Paste the known text', oninput: (e: Event) => { dr.custom.k = (e.target as HTMLTextAreaElement).value; markDirty(); } }, dr.custom.k)),
         h('p', { class: 'small muted' }, 'Kept in memory only. Use texts of the same register and length as the validation data, or the validation results will not apply.')));
   const sim = d.simulation;
   const simulation = h('section', null,
     h('h3', { class: 'sub-title' }, 'Simulation settings'),
     h('p', { class: 'small' }, 'Synthetic authors are generated from these assumptions (Dirichlet author and document profiles around a Zipf-shaped population, Poisson counts).'),
     h('div', { class: 'param-grid' },
-      num('Authors', sim.authors, 20, 400, 10, (v) => setData(`Simulation: ${v} authors`, (x) => { x.simulation.authors = v; }), 'Number of synthetic authors'),
-      num('Documents per author', sim.docsPerAuthor, 2, 30, 1, (v) => setData(`Simulation: ${v} documents/author`, (x) => { x.simulation.docsPerAuthor = v; }), 'Documents generated for each author'),
-      num('Features', sim.features, 10, 400, 10, (v) => setData(`Simulation: ${v} features`, (x) => { x.simulation.features = v; }), 'Number of synthetic features'),
-      num('Document length', sim.docLength, 50, 5000, 50, (v) => setData(`Simulation: length ${v}`, (x) => { x.simulation.docLength = v; }), 'Units per document'),
-      num('Between-author concentration α', sim.between, 5, 5000, 5, (v) => setData(`Simulation: α = ${v}`, (x) => { x.simulation.between = v; }), 'Larger: authors more alike, so harder to tell apart'),
-      num('Within-author concentration β', sim.within, 5, 20000, 5, (v) => setData(`Simulation: β = ${v}`, (x) => { x.simulation.within = v; }), 'Larger: an author’s documents more alike (less overdispersion)'),
-      num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => setData(`Seed ${v}`, (x) => { x.seed = v; }), 'Same seed, same synthetic data')));
+      num('Authors', sim.authors, 20, 400, 10, (v) => { sim.authors = v; }, 'Number of synthetic authors'),
+      num('Documents per author', sim.docsPerAuthor, 2, 30, 1, (v) => { sim.docsPerAuthor = v; }, 'Documents generated for each author'),
+      num('Features', sim.features, 10, 400, 10, (v) => { sim.features = v; }, 'Number of synthetic features'),
+      num('Document length', sim.docLength, 50, 5000, 50, (v) => { sim.docLength = v; }, 'Units per document'),
+      num('Between-author concentration α', sim.between, 5, 5000, 5, (v) => { sim.between = v; }, 'Larger: authors more alike, so harder to tell apart'),
+      num('Within-author concentration β', sim.within, 5, 20000, 5, (v) => { sim.within = v; }, 'Larger: an author’s documents more alike (less overdispersion)'),
+      num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => { d.seed = v; }, 'Same seed, same synthetic data')));
+
+  const apply = () => {
+    const names = [...changed.map((k) => CHANGE_NAMES[k]), ...(dr.upload ? ['uploaded corpus'] : []), ...(customChanged() ? ['case texts'] : [])];
+    if (dr.upload) { state.upload = dr.upload.dataset; state.uploadNotes = dr.upload.notes; }
+    if (customChanged()) state.customCase = { ...dr.custom };
+    const next = structuredClone(d);
+    if (changed.length) setData(`Data: ${names.join(', ')}`, (x) => { Object.assign(x, next); });
+    else void run(true); // only texts changed: same configuration, new data
+    closeDialog();
+    toast('Data settings applied', `Changed: ${names.join(', ')}. Recomputing.`);
+  };
+  const footer = h('div', { class: 'modal-footer' },
+    h('span', { class: 'small muted', id: 'data-dirty' }, dirty() ? 'Changes are not applied until you press Apply. Closing discards them.' : 'No changes.'),
+    h('button', { class: 'btn ghost', disabled: !dirty(), id: 'data-discard', onclick: () => { draft = null; ui.message = null; notify(); } }, 'Discard'),
+    h('button', { class: 'btn primary', disabled: !dirty(), id: 'data-apply', onclick: apply }, icon('check', 14), ' Apply'));
+
   return shell('Data',
     h('p', null, 'Mode: ', h('strong', null, { illustrative: 'Illustrative', simulation: 'Simulated', empirical: 'Empirical' }[d.mode]), '. ',
       d.mode === 'illustrative' ? 'No data are used: views show invented examples. Switch mode in the top bar.' : d.mode === 'simulation' ? 'Synthetic data generated from the settings below.' : 'Real texts and implemented methods.'),
-    d.mode === 'empirical' ? empirical : d.mode === 'simulation' ? simulation : null);
+    d.mode === 'empirical' ? empirical : d.mode === 'simulation' ? simulation : null,
+    d.mode === 'illustrative' ? null : footer);
+}
+
+/** Typing in the case texts must not re-render (that would move the caret): enable the buttons directly. */
+function markDirty() {
+  for (const id of ['data-apply', 'data-discard']) (document.getElementById(id) as HTMLButtonElement | null)?.removeAttribute('disabled');
+  const n = document.getElementById('data-dirty');
+  if (n) n.textContent = 'Changes are not applied until you press Apply. Closing discards them.';
 }
 
 function exporter() {

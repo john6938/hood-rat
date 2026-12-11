@@ -69,7 +69,9 @@ Open **Data** to:
 - choose the corpus: built-in Enron, or your own (see below);
 - set the author split (default 70/20/10 for training, calibration and test) and the random seed (the same seed reproduces the same results);
 - set the maximum number of different-author pairs;
-- choose the case: two documents from the test authors, or your own questioned and known texts pasted in.
+- choose the case: two documents from the test authors, or your own questioned and known texts pasted in. The questioned text and the known text each have their own row, with an author and a document. Only the test authors are offered, because the others were used to build and calibrate the system. Documents are numbered in date order.
+
+Nothing changes while you edit: press **Apply** to use the new settings, which then recompute and are recorded in the history (so they can be undone). **Discard** or closing the dialog drops the changes.
 
 **Uploading your own corpus.** Accepted:
 - a folder with one sub-folder per author holding `.txt` files;
