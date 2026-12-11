@@ -40,6 +40,8 @@ export interface State {
   view: ViewId;
   split: ViewId | null;
   decision: DecisionId;
+  /** The Decision view shows the overview of all decisions instead of one decision. */
+  overview: boolean;
   selection: Selection;
   compareWith: string | null;
   results: Record<string, ExperimentResult>;
@@ -57,7 +59,7 @@ export interface State {
 const first = configFromPreset(DEFAULT_PRESET);
 export const state: State = {
   configs: [first], activeId: first.meta.id, past: {}, future: {},
-  view: 'decision', split: 'pipeline', decision: 'architecture', selection: { kind: 'decision', id: 'architecture' },
+  view: 'decision', split: 'pipeline', decision: 'architecture', overview: true, selection: { kind: 'decision', id: 'architecture' },
   compareWith: null, results: {}, running: null, runError: null,
   corpus: { status: 'idle', data: null }, upload: null, uploadNotes: [], customCase: null,
   savedAt: null, sidebarOpen: false, toast: null,
@@ -259,10 +261,12 @@ export function switchTo(id: string) {
 // ------------------------------------------------------------------ navigation and selection
 export function setView(v: ViewId) { state.view = v; if (state.split === v) state.split = null; persistUi(); notify(); }
 export function setSplit(v: ViewId | null) { state.split = v === state.view ? null : v; persistUi(); notify(); }
-export function setDecision(d: DecisionId) { state.decision = d; state.selection = { kind: 'decision', id: d }; state.sidebarOpen = false; notify(); }
+export function setDecision(d: DecisionId) { state.decision = d; state.overview = false; state.selection = { kind: 'decision', id: d }; state.sidebarOpen = false; notify(); }
+/** Show the overview of all decisions in the Decision view. */
+export function showOverview() { state.overview = true; state.view = 'decision'; state.sidebarOpen = false; notify(); }
 export function select(sel: Selection) {
   state.selection = sel;
-  if (sel?.kind === 'decision') state.decision = sel.id;
+  if (sel?.kind === 'decision') { state.decision = sel.id; state.overview = false; }
   if (sel?.kind === 'node') { const n = derived().pipeline.nodes.find((x) => x.id === sel.id); if (n?.decisions[0]) state.decision = n.decisions[0]; }
   notify();
 }

@@ -77,4 +77,4 @@ export interface DecisionDef {
   refs?: string[];
 }
 
-export interface StageDef { id: 0 | 1 | 2 | 3; name: string; range: string; blurb: string }
+export interface StageDef { id: 0 | 1 | 2 | 3; name: string; range: string; blurb: string; /** A few sentences for the decision overview. */ overview: string }

@@ -1,7 +1,7 @@
 /** Application shell: top bar, decision sidebar, view tabs, split view and the selection inspector. */
 import { run } from '../app/runner';
 import {
-  active, derived, duplicate, redo, removeConfig, result, saveNow, select, setCompare, setDataMode, setDecision, setSplit, setView,
+  active, derived, duplicate, redo, removeConfig, result, saveNow, select, setCompare, setDataMode, setDecision, setSplit, setView, showOverview,
   state, switchTo, toast, undo, VIEWS, type ViewId,
 } from '../app/store';
 import { openDialog, openDrawer } from '../app/ui';
@@ -58,14 +58,16 @@ export function sidebar(): HTMLElement {
       h('div', { class: 'row-head' }, h('span', { class: 'label-caps' }, 'System progress'), h('strong', null, `${pct}%`)),
       h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Decisions made' }, h('span', { style: `width:${pct}%` })),
       h('p', { class: 'small muted' }, `${assessment.complete} of 12 decisions made`, assessment.findings.some((f) => f.severity === 'hard') ? ' · conflicts to resolve' : '')),
-    h('nav', null, STAGES.map((st) => {
+    h('nav', null,
+      h('button', { class: `overview-btn ${state.view === 'decision' && state.overview ? 'active' : ''}`, onclick: showOverview }, icon('decision', 14), ' Overview of all decisions'),
+      STAGES.map((st) => {
       const ds = DECISIONS.filter((d) => d.stage === st.id);
       const done = ds.filter((d) => assessment.status[d.id] !== 'empty').length;
       return h('div', { class: 'stage', style: `--stage:${STAGE_COLOURS[st.id]}` },
         h('div', { class: 'stage-title', 'data-tip': st.blurb }, h('span', { class: 'stage-num' }, String(st.id + 1)), h('div', null, h('strong', null, st.name), h('small', null, `${done}/3 decided`)), h('span', { class: 'range' }, st.range)),
         h('ul', { class: 'decision-list' }, ds.map((d) => {
           const stt = assessment.status[d.id], [ic, word] = STATUS_ICON[stt];
-          const on = state.decision === d.id;
+          const on = state.decision === d.id && !state.overview;
           return h('li', null, h('button', { class: `decision-link ${on ? 'active' : ''} st-${stt}`, 'aria-current': on ? 'step' : null, onclick: () => { setDecision(d.id); if (state.view !== 'decision' && state.split !== 'decision') setView('decision'); } },
             h('span', { class: 'dot', 'aria-hidden': 'true' }, ic ? icon(ic, 12) : String(d.num)),
             h('span', { class: 'dl-name' }, d.title),

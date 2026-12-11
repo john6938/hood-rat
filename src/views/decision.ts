@@ -1,6 +1,7 @@
 /** Decision view: the current decision's question, options, parameters and compatibility feedback. */
 import { explanation, prose } from '../ui/cite';
-import { applySuggestion, choose, resetDecision, setDecision, setNote, setParam, state } from '../app/store';
+import { applySuggestion, choose, resetDecision, setDecision, setNote, setParam, showOverview, state } from '../app/store';
+import { STAGE_COLOURS } from './pipeline';
 import { openDrawer } from '../app/ui';
 import { DECISION_BY_ID, DECISIONS, STAGES } from '../kb/decisions';
 import { param } from '../kb/params';
@@ -37,7 +38,40 @@ function paramControl(c: ViewCtx, p: ParamDef): HTMLElement {
   return h('div', { class: `param param-${p.type}` }, h('label', { for: id, 'data-tip': p.tooltip }, p.label), input);
 }
 
+const STATUS_WORD = { complete: ['check', 'Complete'], caution: ['warn', 'Caution'], problem: ['cross', 'Incompatible'], review: ['review', 'Needs review'], empty: ['', 'Not decided'] } as const;
+
+/** The overview: all twelve decisions, framed by the four stages, each linked to its page. */
+function renderOverview(c: ViewCtx): HTMLElement {
+  const a = c.assessment;
+  return h('div', { class: 'view view-overview' },
+    h('div', { class: 'overview-head' },
+      h('div', { class: 'eyebrow' }, 'Overview'),
+      h('h2', null, 'Twelve decisions in four stages'),
+      h('p', { class: 'lead' }, 'Building a likelihood-ratio system for authorship means making twelve methodological decisions. They fall into four stages: frame the question, turn texts into numbers, turn numbers into a likelihood ratio, and test and report the result. Choose a decision to open its page.'),
+      h('p', { class: 'small muted' }, `${a.complete} of 12 decided in “${c.cfg.meta.name}”.`)),
+    h('ol', { class: 'overview-stages' }, STAGES.map((st) => h('li', { class: 'overview-stage', style: `--stage:${STAGE_COLOURS[st.id]}` },
+      h('div', { class: 'overview-stage-head' },
+        h('span', { class: 'stage-num' }, String(st.id + 1)),
+        h('div', null, h('h3', null, st.name), h('div', { class: 'small' }, `Decisions ${st.range} · ${st.blurb}`))),
+      h('p', { class: 'overview-stage-text' }, st.overview),
+      h('ul', { class: 'overview-decisions' }, DECISIONS.filter((d) => d.stage === st.id).map((d) => {
+        const stt = a.status[d.id], [ic, word] = STATUS_WORD[stt];
+        const chosen = c.cfg.decisions[d.id].selected.map((o) => d.options.find((x) => x.id === o)?.name ?? o);
+        return h('li', { class: `overview-decision st-${stt}` },
+          h('a', { href: `#decision-${d.id}`, class: 'overview-link', onclick: (e: Event) => { e.preventDefault(); setDecision(d.id); } },
+            h('span', { class: 'ov-num' }, String(d.num).padStart(2, '0')),
+            h('span', { class: 'ov-body' },
+              h('span', { class: 'ov-title' }, d.title, d.requirement === 'optional' ? h('span', { class: 'dl-opt' }, 'optional') : null),
+              h('span', { class: 'ov-question' }, d.question),
+              h('span', { class: 'ov-choice' }, chosen.length ? `Chosen: ${chosen.join(', ')}` : 'Not decided yet')),
+            h('span', { class: `ov-status fl-${stt}`, 'data-tip': word }, ic ? icon(ic, 14) : null, h('span', { class: 'visually-hidden' }, word)),
+            icon('chevRight', 16)));
+      }))))),
+    h('div', { class: 'decision-nav' }, h('span'), h('button', { class: 'btn primary', onclick: () => setDecision(DECISIONS[0].id) }, 'Start with decision 1 ', icon('chevRight'))));
+}
+
 export function renderDecision(c: ViewCtx): HTMLElement {
+  if (state.overview) return renderOverview(c);
   const def = DECISION_BY_ID[state.decision], st = c.cfg.decisions[def.id];
   const stage = STAGES[def.stage];
   const findings = c.assessment.findings.filter((f) => f.decisions.includes(def.id));
@@ -60,7 +94,7 @@ export function renderDecision(c: ViewCtx): HTMLElement {
   const visibleParams = (def.params ?? []).filter((p) => !p.when || st.selected.includes(p.when));
   return h('div', { class: 'view view-decision' },
     h('div', { class: 'decision-head' },
-      h('div', { class: 'eyebrow' }, `Decision ${String(def.num).padStart(2, '0')} · ${stage.name}`),
+      h('div', { class: 'eyebrow' }, h('a', { href: '#overview', class: 'crumb', onclick: (e: Event) => { e.preventDefault(); showOverview(); } }, 'All decisions'), ' › ', `Decision ${String(def.num).padStart(2, '0')} · ${stage.name}`),
       h('h2', null, def.question),
       h('div', { class: 'decision-tags' },
         h('span', { class: `req req-${def.requirement}`, 'data-tip': def.requirement === 'required' ? 'The system is incomplete without this decision.' : 'May be left empty; leaving it empty is itself a choice.' }, def.requirement === 'required' ? 'Required' : 'Optional'),
@@ -76,7 +110,7 @@ export function renderDecision(c: ViewCtx): HTMLElement {
     h('details', { class: 'note' }, h('summary', null, st.note ? 'Justification (written)' : 'Add a justification'),
       h('textarea', { rows: 3, 'aria-label': 'Justification for this decision', placeholder: 'Why this choice, for this case?', onchange: (e: Event) => setNote(def.id, (e.target as HTMLTextAreaElement).value) }, st.note ?? '')),
     h('div', { class: 'decision-nav' },
-      h('button', { class: 'btn', disabled: idx === 0, onclick: () => setDecision(DECISIONS[idx - 1].id) }, icon('chevLeft'), ' Previous'),
+      idx === 0 ? h('button', { class: 'btn', onclick: showOverview }, icon('chevLeft'), ' Overview') : h('button', { class: 'btn', onclick: () => setDecision(DECISIONS[idx - 1].id) }, icon('chevLeft'), ' Previous'),
       h('button', { class: 'btn ghost', disabled: !st.selected.length, onclick: () => resetDecision(def.id), 'data-tip': 'Clear this decision (can be undone)' }, icon('reset', 14), ' Reset decision'),
       h('button', { class: 'btn', disabled: idx === DECISIONS.length - 1, onclick: () => setDecision(DECISIONS[idx + 1].id) }, 'Next ', icon('chevRight'))));
 }

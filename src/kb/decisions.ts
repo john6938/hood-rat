@@ -9,10 +9,10 @@ import type { Config } from '../config/schema';
 import type { DecisionDef, StageDef } from './types';
 
 export const STAGES: StageDef[] = [
-  { id: 0, name: 'Conceptualisation', range: '01–03', blurb: 'What question is being asked, and against whom?' },
-  { id: 1, name: 'Representation', range: '04–06', blurb: 'How texts become numbers.' },
-  { id: 2, name: 'Computation', range: '07–09', blurb: 'How numbers become likelihood ratios.' },
-  { id: 3, name: 'Evaluation', range: '10–12', blurb: 'How good is the system, and what may be said with it?' },
+  { id: 0, name: 'Conceptualisation', range: '01–03', blurb: 'What question is being asked, and against whom?', overview: 'Frame the question before measuring anything: the authorship problem, the two competing propositions (Hp and Hd) that the likelihood ratio compares, and the relevant population of other possible authors. These choices fix what the final LR means.' },
+  { id: 1, name: 'Representation', range: '04–06', blurb: 'How texts become numbers.', overview: 'Turn texts into numbers: which linguistic features are counted, how the counts are represented, and how variation that has nothing to do with authorship, such as topic and text length, is controlled.' },
+  { id: 2, name: 'Computation', range: '07–09', blurb: 'How numbers become likelihood ratios.', overview: 'Turn the numbers into a likelihood ratio: model the features directly (feature-based) or reduce each comparison to a similarity score (score-based), choose the model, and estimate a calibrated LR.' },
+  { id: 3, name: 'Evaluation', range: '10–12', blurb: 'How good is the system, and what may be said with it?', overview: 'Test the system and report the result: validate it on data kept apart from development, measure its performance and the uncertainty of that measurement, and decide how the LR is expressed in a report.' },
 ];
 
 const arch = (c: Config) => c.decisions.architecture.selected[0];

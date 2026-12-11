@@ -21,6 +21,7 @@ An LR answers one question: *how much more probable is the linguistic evidence i
   - ⚠ caution;
   - ✕ incompatible;
   - ↻ needs review.
+- **Decision overview**: the Decision view opens on an overview of all twelve decisions, framed by the four stages. Each stage has a short description; each decision shows its question, what is chosen and its status, and links to its page. Return to the overview with **Overview of all decisions** at the top of the sidebar, the **All decisions** link above each decision, or **Overview** on decision 1.
 - **Explanations**: each decision shows a **Lay explanation** (plain language) and, below it, a **Technical explanation** (method, computation, formulas and sources). There is no level switch: both are always shown.
 - **View tabs**: eight views of the same system. Choose **+ view** in the selector next to the tabs to show two views side by side.
 - **Selected strip**: the current selection, with **Inspect in** links to the other views that show it.
