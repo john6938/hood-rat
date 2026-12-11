@@ -112,15 +112,14 @@ function typicality(): HTMLElement {
   const n = 500, c = 100;
   const lnLR = (rate: number, pop: number) => {
     const q = Math.round((rate * n) / 1000), mu = Math.max(pop, 0.1) / 1000, lam = (q + c * mu) / (n + c);
-    return (poissonLogPmf(q, n * lam) - poissonLogPmf(q, n * mu)) / Math.LN10;
+    const v = (poissonLogPmf(q, n * lam) - poissonLogPmf(q, n * mu)) / Math.LN10;
+    return Math.abs(v) < 1e-9 ? 0 : v; // exactly LR = 1 on the diagonal (avoid −0.000… from rounding)
   };
   const rates = Array.from({ length: 15 }, (_, i) => 2 + i * 4), pops = Array.from({ length: 15 }, (_, i) => 2 + i * 4);
   const cell = 22, L = 64, T = 10, W = L + rates.length * cell + 8, H = T + pops.length * cell + 44;
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart heat', role: 'img', 'aria-label': 'log10 LR by observed rate and population rate', width: '100%' });
-  const col = (v: number) => {
-    const t = Math.max(-1, Math.min(1, v / 2));
-    return t >= 0 ? `rgba(61,143,224,${0.12 + 0.88 * t})` : `rgba(217,138,38,${0.12 + 0.88 * -t})`;
-  };
+  // A perfect match never favours a different author under this model (LR ≥ 1), so one hue: grey (LR = 1) to blue.
+  const col = (v: number) => (v < 0.05 ? 'rgba(120,120,120,.3)' : `rgba(61,143,224,${0.18 + 0.82 * Math.min(1, v / 2)})`);
   pops.forEach((p, i) => rates.forEach((rt, j) => {
     const v = lnLR(rt, p);
     const sel = rt === tyc.rate && p === tyc.popRate;
@@ -137,8 +136,8 @@ function typicality(): HTMLElement {
     h('input', { id: `ty-${k}`, type: 'range', min: 2, max: 58, step: 4, value: String(tyc[k]), oninput: (e: Event) => { tyc[k] = Number((e.target as HTMLInputElement).value); notify(); } }), h('output', null, `${tyc[k]} per 1,000`));
   return h('div', { class: 'typicality' },
     figure({ title: 'Similarity is not enough: typicality matters', badge: 'illustrative', chart: svg,
-      legend: h('div', { class: 'legend' }, h('span', { class: 'legend-item' }, h('i', { class: 'sw', style: 'background:rgba(61,143,224,.9)' }), 'supports same author'), h('span', { class: 'legend-item' }, h('i', { class: 'sw', style: 'background:rgba(217,138,38,.9)' }), 'supports different author'), h('span', { class: 'legend-item' }, h('i', { class: 'sw', style: 'background:rgba(120,120,120,.3)' }), 'near LR = 1')),
-      caption: 'Every cell is a perfect match: the questioned and known texts use one feature at the same rate. The match is strong evidence only when that rate is unusual in the population (far from the diagonal). Theoretical calculation (Poisson model, 500 words, one feature), not a result.' }),
+      legend: h('div', { class: 'legend' }, h('span', { class: 'legend-item' }, h('i', { class: 'sw', style: 'background:rgba(120,120,120,.3)' }), 'LR ≈ 1: the match says nothing'), h('span', { class: 'legend-item' }, h('i', { class: 'sw', style: 'background:rgba(61,143,224,.55)' }), 'supports same author'), h('span', { class: 'legend-item' }, h('i', { class: 'sw', style: 'background:rgba(61,143,224,1)' }), 'strongly (log₁₀ LR ≥ 2)')),
+      caption: 'Every cell is a perfect match: the questioned and known texts use one feature at the same rate. The match is strong evidence only when that rate is unusual in the population (far from the diagonal); on the diagonal the rate is typical and LR = 1. No cell supports a different author: with identical rates, the observed count is always at least as probable under the author’s rate as under the population rate. Evidence for a different author comes from features whose rates differ between the texts. Theoretical calculation (Poisson model, 500 words, one feature): it does not use your texts.' }),
     slider('rate', 'Rate in both texts'), slider('popRate', 'Population rate'),
-    h('p', { class: 'result-line' }, `Same rate in both texts (${tyc.rate}/1,000), population ${tyc.popRate}/1,000: log₁₀ LR = ${v.toFixed(2)}, LR ≈ ${fmtLR(v)}. ${Math.abs(v) < 0.3 ? 'The match is typical, so it says little.' : v > 0 ? 'The match is unusual, so it supports the same-author proposition.' : 'Here the shared rate is more expected from a random author than from this author’s estimated rate.'}`));
+    h('p', { class: 'result-line' }, `Same rate in both texts (${tyc.rate}/1,000), population ${tyc.popRate}/1,000: log₁₀ LR = ${v.toFixed(2)}, LR ≈ ${fmtLR(v)}. ${Math.abs(v) < 0.3 ? 'The match is typical, so it says little.' : 'The match is unusual, so it supports the same-author proposition.'}`));
 }
