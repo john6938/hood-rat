@@ -1,0 +1,28 @@
+{
+  "name": "hood-rat",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hood-rat: Likelihood-ratio for authorship analysis",
+  "homepage": "https://jb11.org/hood-rat/",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "corpus": "python3 -I scripts/build_enron.py corpus-raw/enron_mail_20150507.tar.gz public/corpus/enron.json",
+    "reference": "~/.venvs/hood-rat-ref/bin/python scripts/reference_values.py tests/reference/values.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0",
+    "jsdom": "^29.1.1"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "katex": "^0.19.1"
+  }
+}
