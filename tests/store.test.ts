@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 /** The store keeps every view synchronised: one configuration, history, and results that go stale. */
-import { describe, expect, it } from 'vitest';
-import { active, choose, derived, duplicate, redo, result, setDataMode, state, undo } from '../src/app/store';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { active, choose, derived, duplicate, newFromPreset, redo, result, setDataMode, state, undo } from '../src/app/store';
 import { computationKey } from '../src/config/schema';
 import type { ExperimentResult } from '../src/engine/experiment';
 
+describe('first visit', () => {
+  it('starts with no decisions made', () => {
+    expect(Object.values(active().decisions).every((d) => d.selected.length === 0)).toBe(true);
+    expect(derived().assessment.complete).toBe(0);
+    expect(state.overview).toBe(true);
+  });
+});
+
 describe('store', () => {
+  beforeAll(() => newFromPreset('ishihara-score'));
   it('records choices in history and undoes and redoes them', () => {
     expect(active().decisions.architecture.selected).toEqual(['score']);
     choose('architecture', 'feature');
@@ -48,9 +57,10 @@ describe('store', () => {
     expect(active().decisions.features.selected).toEqual(before);
   });
   it('duplicates a configuration with its own history', () => {
+    const n = state.configs.length;
     const id = duplicate();
     expect(state.activeId).toBe(id);
-    expect(state.configs).toHaveLength(2);
+    expect(state.configs).toHaveLength(n + 1);
     expect(state.past[id] ?? []).toEqual([]);
   });
 });

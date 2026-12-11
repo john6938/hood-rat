@@ -40,7 +40,7 @@ Every chart carries its badge. Theoretical illustrations inside an empirical vie
 
 ## Building a system
 
-1. Start from a preset (configuration menu → New from a preset). The default is the score-based system after Ishihara (2021). Published presets list their simplifications.
+1. A first visit starts with a blank configuration: no decisions made (0/3 in every stage), so nothing can run until each required decision is made. Work through the decisions from the overview, or start from a preset instead (configuration menu → New from a preset), for example the score-based system after Ishihara (2021). Published presets list their simplifications; **Blank configuration** in the same list starts again from scratch.
 2. Work through the decisions in the sidebar. Each option shows its implementation status:
    - **Executable**: implemented and tested.
    - **Simulation only**: runs on synthetic data only.

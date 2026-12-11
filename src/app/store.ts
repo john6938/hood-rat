@@ -4,8 +4,8 @@
  * through these actions, which record undo/redo history, persist the
  * workspace, invalidate results, and notify every view.
  */
-import { configFromPreset, DEFAULT_PRESET, PRESETS } from '../config/presets';
-import { cloneConfig, computationKey, type Config, type DataMode, type DecisionId, newId, type ParamValue } from '../config/schema';
+import { configFromPreset, PRESETS } from '../config/presets';
+import { cloneConfig, computationKey, type Config, type DataMode, type DecisionId, emptyConfig, newId, type ParamValue } from '../config/schema';
 import type { Dataset, ExperimentResult } from '../engine/experiment';
 import { DECISION_BY_ID } from '../kb/decisions';
 import { assess, type Assessment, optName, type Suggestion } from '../rules/engine';
@@ -56,10 +56,11 @@ export interface State {
   toast: { title: string; body?: string } | null;
 }
 
-const first = configFromPreset(DEFAULT_PRESET);
+/** A first visit starts with no decisions made: the user makes each one (or starts from a preset). */
+const first = emptyConfig('My LR system');
 export const state: State = {
   configs: [first], activeId: first.meta.id, past: {}, future: {},
-  view: 'decision', split: 'pipeline', decision: 'architecture', overview: true, selection: { kind: 'decision', id: 'architecture' },
+  view: 'decision', split: 'pipeline', decision: 'problem', overview: true, selection: { kind: 'decision', id: 'problem' },
   compareWith: null, results: {}, running: null, runError: null,
   corpus: { status: 'idle', data: null }, upload: null, uploadNotes: [], customCase: null,
   savedAt: null, sidebarOpen: false, toast: null,
@@ -154,7 +155,7 @@ export function resetDecision(d: DecisionId) {
 
 export function resetConfig() {
   const cur = active();
-  const fresh = cur.meta.presetId ? configFromPreset(cur.meta.presetId) : configFromPreset(DEFAULT_PRESET);
+  const fresh = cur.meta.presetId ? configFromPreset(cur.meta.presetId) : emptyConfig();
   edit(cur.meta.presetId ? 'Reset to preset' : 'Reset configuration', (c) => { c.decisions = fresh.decisions; c.data = fresh.data; });
 }
 
@@ -230,6 +231,8 @@ export function addConfig(c: Config, makeActive = true) {
   if (makeActive) switchTo(c.meta.id);
   persist(); notify(); scheduleRun();
 }
+/** A new configuration with no decisions made. */
+export function newBlank() { addConfig(emptyConfig('My LR system')); toast('Blank configuration created', 'Make each decision in the Decision view.'); }
 export function newFromPreset(id: string) { addConfig(configFromPreset(id)); toast('Configuration created', PRESETS.find((p) => p.id === id)?.name); }
 export function duplicate(id = state.activeId) {
   const src = state.configs.find((c) => c.meta.id === id)!;

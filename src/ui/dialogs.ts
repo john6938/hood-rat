@@ -2,7 +2,7 @@
 import { apaOrder, citedRefs, equationsLatex, methodsMarkdown, referencesText, resultsCsv } from '../app/export';
 import { exportConfigs, importConfigs } from '../app/persist';
 import { run } from '../app/runner';
-import { active, addConfig, derived, newFromPreset, notify, rename, restore, result, setData, state, toast } from '../app/store';
+import { active, addConfig, derived, newBlank, newFromPreset, notify, rename, restore, result, setData, state, toast } from '../app/store';
 import { closeDialog, closeDrawer, onDialogClose, ui } from '../app/ui';
 import { PRESETS } from '../config/presets';
 import type { DataSpec } from '../config/schema';
@@ -77,6 +77,10 @@ function presets() {
         p.deviations?.length ? h('details', { class: 'small' }, h('summary', null, 'Simplifications and deviations'), h('ul', null, p.deviations.map((x) => h('li', null, prose(x))))) : null),
       h('button', { class: 'btn', onclick: () => { newFromPreset(p.id); closeDialog(); } }, 'Use'))));
   return shell('Start a configuration',
+    h('section', null, h('h3', { class: 'sub-title' }, 'From scratch'),
+      h('div', { class: 'preset' },
+        h('div', null, h('strong', null, 'Blank configuration'), h('p', { class: 'small' }, 'No decisions made. Work through the twelve decisions yourself in the Decision view.')),
+        h('button', { class: 'btn', onclick: () => { newBlank(); closeDialog(); } }, 'Use'))),
     group('published', 'Based on published systems', 'Inspired by the cited work, with the simplifications listed. Not exact reproductions: none has been verified against the original publication.'),
     group('conventional', 'Conventional systems', 'One example of each architecture.'),
     group('problematic', 'For exploration', 'A system with deliberate methodological problems. Use the Decision view to find and fix them.'));
