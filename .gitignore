@@ -1,0 +1,23 @@
+# Figma Make prototype export (contains the Figma prompt chat and account IDs)
+*.make
+
+# Raw corpora: downloaded or supplied source data, never committed
+corpus-raw/
+The Telegraph (100 authors)/
+
+# Build and tooling
+node_modules/
+dist/
+coverage/
+*.log
+.vite/
+
+# Python helpers for corpus building
+__pycache__/
+.venv/
+
+# Editor and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
