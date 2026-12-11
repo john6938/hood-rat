@@ -34,6 +34,10 @@ function paramControl(c: ViewCtx, p: ParamDef): HTMLElement {
   if (p.type === 'boolean') input = h('input', { id, type: 'checkbox', checked: Boolean(v), onchange: (e: Event) => setParam(d, p.id, (e.target as HTMLInputElement).checked) });
   else if (p.type === 'number') input = h('input', { id, type: 'number', value: String(v), min: p.min, max: p.max, step: p.step, class: 'num',
     onchange: (e: Event) => { const x = Number((e.target as HTMLInputElement).value); if (Number.isFinite(x)) setParam(d, p.id, Math.min(p.max ?? x, Math.max(p.min ?? x, x))); } });
+  else if (p.type === 'select') input = h('select', { id, onchange: (e: Event) => {
+    const x = (e.target as HTMLSelectElement).value;
+    setParam(d, p.id, typeof p.default === 'number' ? Number(x) : x); // numeric settings stay numbers
+  } }, (p.choices ?? []).map((ch) => h('option', { value: ch.value, selected: String(v) === ch.value }, ch.label)));
   else input = h('textarea', { id, rows: 3, onchange: (e: Event) => setParam(d, p.id, (e.target as HTMLTextAreaElement).value) }, String(v));
   return h('div', { class: `param param-${p.type}` }, h('label', { for: id, 'data-tip': p.tooltip }, p.label), input);
 }
