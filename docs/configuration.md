@@ -34,6 +34,8 @@ A configuration is the single source of truth for an LR system. It is plain JSON
     "split": [0.7, 0.2, 0.1],  // training / calibration / test authors; must sum to 1
     "maxDifferentPairs": 6000,
     "simulation": { "authors": 100, "docsPerAuthor": 8, "features": 60, "docLength": 500, "between": 150, "within": 400 },
+    "known": "single",         // "single" = one known document; "all" = all of the known author's documents, pooled.
+                               // Applies to calibration and test comparisons as well as the case.
     "case": { "source": "test", "questionedAuthor": "…", "questionedDoc": 1, "knownAuthor": "…", "knownDoc": 0 }
   }
 }

@@ -72,6 +72,12 @@ Open **Data** to:
 - set the maximum number of different-author pairs;
 - choose the case: two documents from the test authors, or your own questioned and known texts pasted in. The questioned text and the known text each have their own row, with an author and a document. Only the test authors are offered, because the others were used to build and calibrate the system. Documents are numbered in date order.
 
+**Known material** sets what the questioned document is compared with:
+- **One known document** (the default);
+- **All documents of the known author**: the known author's documents are pooled into one known text. When the questioned document is the same author's, it is left out of the pool.
+
+This choice applies to every comparison, not only the case: the calibration and test comparisons are made the same way, so the validation results (Cllr, EER, Tippett plots) describe the kind of comparison made in the case. Pooling more known text usually gives stronger, better-calibrated LRs. On Enron, with the Ishihara bag-of-words preset, Cllr falls from about 0.76 to about 0.34.
+
 Nothing changes while you edit: press **Apply** to use the new settings, which then recompute and are recorded in the history (so they can be undone). **Discard** or closing the dialog drops the changes.
 
 **Uploading your own corpus.** Accepted:

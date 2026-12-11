@@ -102,7 +102,7 @@ interface DataDraft { cfgId: string; data: DataSpec; custom: { q: string; k: str
 let draft: DataDraft | null = null;
 onDialogClose(() => { draft = null; });
 
-const CHANGE_NAMES: Record<string, string> = { corpus: 'corpus', seed: 'seed', split: 'split', maxDifferentPairs: 'pair limit', simulation: 'simulation settings', case: 'case' };
+const CHANGE_NAMES: Record<string, string> = { corpus: 'corpus', seed: 'seed', split: 'split', maxDifferentPairs: 'pair limit', simulation: 'simulation settings', known: 'known material', case: 'case' };
 
 function data() {
   const cfg = active();
@@ -156,8 +156,19 @@ function data() {
     docSelect('Questioned', qa, qDoc, null, (c, i) => { c.questionedDoc = i; }),
     h('strong', null, 'Known text'),
     authorSelect('Known', ka, (c, id) => { c.knownAuthor = id; c.knownDoc = Math.min(c.knownDoc ?? 0, (test.find((a) => a.id === id)?.n ?? 1) - 1); }),
-    docSelect('Known', ka, kDoc, qa && ka && qa.id === ka.id ? qDoc : null, (c, i) => { c.knownDoc = i; }));
+    d.known === 'all'
+      ? h('span', { class: 'pooled-note' }, ka ? `All ${qa && qa.id === ka.id ? `other ${ka.n - 1}` : ka.n} documents` : '')
+      : docSelect('Known', ka, kDoc, qa && ka && qa.id === ka.id ? qDoc : null, (c, i) => { c.knownDoc = i; }));
 
+
+  const knownControl = () => h('div', { class: 'known-design' },
+    h('h3', { class: 'sub-title' }, 'Known material'),
+    h('div', { class: 'segmented', role: 'group', 'aria-label': 'Known material' },
+      h('button', { class: d.known !== 'all' ? 'on' : '', 'aria-pressed': String(d.known !== 'all'), onclick: () => upd((x) => { x.known = 'single'; }) }, 'One known document'),
+      h('button', { class: d.known === 'all' ? 'on' : '', 'aria-pressed': String(d.known === 'all'), onclick: () => upd((x) => { x.known = 'all'; }) }, 'All documents of the known author')),
+    h('p', { class: 'small muted' }, d.known === 'all'
+      ? 'The questioned document is compared with all of the known author’s documents, pooled into one known text (the questioned document itself is left out). The calibration and test comparisons are made the same way, so the validation results describe this kind of comparison. Recomputes on Apply.'
+      : 'The questioned document is compared with one document of the known author. The calibration and test comparisons are also one document against one document.'));
   const empirical = h('section', null,
     h('h3', { class: 'sub-title' }, 'Corpus'),
     h('div', { class: 'segmented' },
@@ -185,6 +196,7 @@ function data() {
       h('div', { class: 'param' }, h('label', null, 'Test %', h('output', null, ` ${Math.round(d.split[2] * 100)}`))),
       num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => { d.seed = v; }, 'Random seed for the split and pair sampling: the same seed reproduces the same results'),
       num('Max different-author pairs', d.maxDifferentPairs, 500, 50000, 500, (v) => { d.maxDifferentPairs = v; }, 'Per set; sampled with the seed')),
+    knownControl(),
     h('h3', { class: 'sub-title' }, 'The case'),
     h('div', { class: 'segmented' },
       h('button', { class: d.case.source === 'test' ? 'on' : '', onclick: () => upd((x) => { x.case = { ...x.case, source: 'test' }; }) }, 'Two test documents'),
@@ -207,7 +219,8 @@ function data() {
       num('Document length', sim.docLength, 50, 5000, 50, (v) => { sim.docLength = v; }, 'Units per document'),
       num('Between-author concentration α', sim.between, 5, 5000, 5, (v) => { sim.between = v; }, 'Larger: authors more alike, so harder to tell apart'),
       num('Within-author concentration β', sim.within, 5, 20000, 5, (v) => { sim.within = v; }, 'Larger: an author’s documents more alike (less overdispersion)'),
-      num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => { d.seed = v; }, 'Same seed, same synthetic data')));
+      num('Seed', d.seed, 1, 2 ** 31 - 1, 1, (v) => { d.seed = v; }, 'Same seed, same synthetic data')),
+    knownControl());
 
   const apply = () => {
     const names = [...changed.map((k) => CHANGE_NAMES[k]), ...(dr.upload ? ['uploaded corpus'] : []), ...(customChanged() ? ['case texts'] : [])];

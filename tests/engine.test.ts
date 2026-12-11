@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { configFromPreset } from '../src/config/presets';
 import { computationKey } from '../src/config/schema';
-import { authorBootstrap, type Dataset, makePairs, runExperiment, splitAuthors } from '../src/engine/experiment';
+import { authorBootstrap, type Dataset, makePairs, makePooledPairs, runExperiment, splitAuthors } from '../src/engine/experiment';
 import { assess } from '../src/rules/engine';
 
 const enron = JSON.parse(readFileSync(new URL('../public/corpus/enron.json', import.meta.url), 'utf8'));
@@ -85,4 +85,41 @@ describe('bootstrap', () => {
     expect(b.cllr[0]).toBeLessThanOrEqual(r.summary.cllr);
     expect(b.cllr[1]).toBeGreaterThanOrEqual(r.summary.cllr);
   }, 120_000);
+});
+
+describe('pooled known material (one questioned document against all of the known author’s documents)', () => {
+  it('makes one same-author pair per document and one different-author pair per document and other author', () => {
+    const docs = [0, 0, 0, 1, 1, 2].map((author) => ({ author, fc: { counts: new Map(), totals: {} } }));
+    const p = makePooledPairs(docs, 100, 1);
+    expect(p.ss.length).toBe(5); // author 2 has a single document: no same-author pair
+    expect(p.ds.length).toBe(12); // 6 documents × 2 other authors
+    expect(p.ds.every((x) => x.a !== x.b && docs[x.q].author === x.b)).toBe(true);
+    expect(makePooledPairs(docs, 4, 1).ds.length).toBe(4);
+  });
+  for (const id of ['ishihara-score', 'carne-poisson', 'hybrid-fusion']) {
+    it(`${id}: runs, validates with pooled comparisons and pools the case's known texts`, () => {
+      const c = configFromPreset(id);
+      c.decisions.performance.selected = c.decisions.performance.selected.filter((x) => x !== 'bootstrap');
+      const single = runExperiment(c, data);
+      c.data.known = 'all';
+      expect(computationKey(c)).not.toBe(computationKey({ ...c, data: { ...c.data, known: 'single' } }));
+      const r = runExperiment(c, data);
+      const testDocs = r.docsPerSet.test;
+      expect(r.summary.nSS).toBe(testDocs);
+      expect(r.summary.cllr).toBeLessThan(1);
+      expect(Number.isFinite(r.case!.log10LR)).toBe(true);
+      expect(r.case!.k!.docs!.length).toBeGreaterThan(1);
+      expect(r.case!.k!.docs).not.toContain(r.case!.q!.doc); // same author: the questioned document is left out
+      expect(r.case!.kLabel).toMatch(/all other \d+ documents/);
+      console.log(id, 'pooled', JSON.stringify({ cllr: r.summary.cllr.toFixed(3), eer: r.summary.eer.toFixed(3), case: r.case!.log10LR.toFixed(2) }), 'single', JSON.stringify({ cllr: single.summary.cllr.toFixed(3), eer: single.summary.eer.toFixed(3), case: single.case!.log10LR.toFixed(2) }));
+    });
+  }
+  it('runs on synthetic data', () => {
+    const c = configFromPreset('carne-poisson');
+    c.data.mode = 'simulation'; c.data.known = 'all';
+    c.decisions.performance.selected = c.decisions.performance.selected.filter((x) => x !== 'bootstrap');
+    const r = runExperiment(c, null);
+    expect(Number.isFinite(r.summary.cllr)).toBe(true);
+    expect(r.case!.kText).toBeUndefined();
+  });
 });

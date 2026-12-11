@@ -57,6 +57,13 @@ export interface DataSpec {
   /** Cap on different-author comparisons per set (randomly sampled with the seed). */
   maxDifferentPairs: number;
   simulation: SimulationParams;
+  /**
+   * Known material in every comparison: 'single' = one known document; 'all' = all of the
+   * known author's documents pooled (leaving out the questioned document when it is the
+   * same author's). Applies to calibration and test comparisons as well as the case, so the
+   * validation matches the case conditions.
+   */
+  known: 'single' | 'all';
   case: CaseSpec;
 }
 
@@ -82,7 +89,7 @@ export const DEFAULT_SIMULATION: SimulationParams = { authors: 100, docsPerAutho
 
 export const DEFAULT_DATA: DataSpec = {
   mode: 'empirical', corpus: 'enron', seed: 20261211, split: [0.7, 0.2, 0.1], maxDifferentPairs: 6000,
-  simulation: { ...DEFAULT_SIMULATION }, case: { source: 'test' },
+  simulation: { ...DEFAULT_SIMULATION }, known: 'single', case: { source: 'test' },
 };
 
 export function newId(): string {

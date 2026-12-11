@@ -21,7 +21,11 @@ export interface TextAuthor { id: string; name?: string; docs: string[] }
 export interface Dataset { id: string; name: string; authors: TextAuthor[] }
 
 export interface PairSet {
-  /** Index of the known and questioned document, and author index, for each pair. */
+  /**
+   * Index of the known and questioned document, and author indices, for each pair.
+   * `a` is the known author. With pooled known material `k` is -1: the known material is
+   * all of author `a`'s documents in the set (minus the questioned one for same-author pairs).
+   */
   ss: { k: number; q: number; a: number }[];
   ds: { k: number; q: number; a: number; b: number }[];
 }
@@ -46,7 +50,8 @@ export interface CaseResult {
   /** Where the case texts came from: two test-set documents (with authors and 1-based document numbers) or texts supplied by the user. */
   source: 'test' | 'custom';
   q?: { author: string; name: string; doc: number };
-  k?: { author: string; name: string; doc: number };
+  /** `doc` is 0 when the known material is several documents; `docs` lists their 1-based numbers. */
+  k?: { author: string; name: string; doc: number; docs?: number[] };
   truth?: 'same' | 'different';
   /** Processed texts (after confound control) and raw texts, when the data are texts. */
   qText?: string; kText?: string; qRaw?: string; kRaw?: string;
@@ -135,6 +140,34 @@ export function makePairs(docs: Doc[], cap: number, seed: number): PairSet {
   return { ss, ds };
 }
 
+/**
+ * Pairs for pooled known material: each document is questioned once against the rest of its
+ * own author's documents (same author), and against all documents of every other author
+ * (different author; all, or a seeded sample of `cap`).
+ */
+export function makePooledPairs(docs: Doc[], cap: number, seed: number): PairSet {
+  const count = new Map<number, number>();
+  docs.forEach((d) => count.set(d.author, (count.get(d.author) ?? 0) + 1));
+  const authors = [...count.keys()];
+  const ss: PairSet['ss'] = docs.flatMap((d, q) => (count.get(d.author)! >= 2 ? [{ k: -1, q, a: d.author }] : []));
+  const ds: PairSet['ds'] = [];
+  const total = docs.length * (authors.length - 1);
+  if (total <= cap) {
+    docs.forEach((d, q) => authors.forEach((a) => { if (a !== d.author) ds.push({ k: -1, q, a, b: d.author }); }));
+  } else {
+    const rng = createRng(seed ^ 0xda), seen = new Set<number>();
+    while (ds.length < cap) {
+      const q = rng.int(docs.length), a = authors[rng.int(authors.length)];
+      if (a === docs[q].author || seen.has(q * authors.length + authors.indexOf(a))) continue;
+      seen.add(q * authors.length + authors.indexOf(a));
+      ds.push({ k: -1, q, a, b: docs[q].author });
+    }
+  }
+  return { ss, ds };
+}
+
+const addTo = (t: Float64Array, x: Float64Array, sign = 1) => { for (let j = 0; j < t.length; j++) t[j] += sign * x[j]; return t; };
+
 export function runExperiment(c: Config, data: Dataset | null, progress: Progress = () => {}, customCase?: { q: string; k: string }): ExperimentResult {
   const t0 = Date.now(), warnings: string[] = [];
   const simulation = c.data.mode === 'simulation';
@@ -211,22 +244,52 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   // ---------------------------------------------------------------- comparisons
   const cap = c.data.maxDifferentPairs;
   progress(0.6, 'Scoring calibration pairs');
-  const pCal = makePairs(calDocs, cap, c.data.seed + 1);
-  const pTest = leakage ? pCal : makePairs(testDocs, cap, c.data.seed + 2);
+  const pooled = c.data.known === 'all';
+  const pairsOf = pooled ? makePooledPairs : makePairs;
+  const pCal = pairsOf(calDocs, cap, c.data.seed + 1);
+  const pTest = leakage ? pCal : pairsOf(testDocs, cap, c.data.seed + 2);
   if (!pCal.ss.length || !pTest.ss.length) throw new Error('No same-author pairs: every author needs at least two documents.');
-  const fOut = (m: ReturnType<typeof toMatrix>, k: number, q: number) => poissonLnLR(m.rows[q], m.denom[q], m.rows[k], m.denom[k], bg!, shrink).lnLR;
-  const sOut = (v: Float64Array[], k: number, q: number) => SCORE_FUNCTIONS[sFn!].fn(v[q], v[k]);
-  const inputs = (m: ReturnType<typeof toMatrix>, v: Float64Array[], ps: PairSet) => {
-    const one = (k: number, q: number) => (useF ? fOut(m, k, q) : sOut(v, k, q));
-    const two = (k: number, q: number) => sOut(v, k, q);
-    return {
-      ss: ps.ss.map((x) => one(x.k, x.q)), ds: ps.ds.map((x) => one(x.k, x.q)),
-      ss2: arch === 'hybrid' ? ps.ss.map((x) => two(x.k, x.q)) : undefined, ds2: arch === 'hybrid' ? ps.ds.map((x) => two(x.k, x.q)) : undefined,
+  type M = ReturnType<typeof toMatrix>;
+  /** The known material of a pair: one document, or the known author's pooled documents. */
+  const knownOf = (m: M, v: Float64Array[], set: Doc[]) => {
+    if (!pooled) return (k: number) => ({ row: m.rows[k], den: m.denom[k], vec: v[k] });
+    const tot = new Map<number, { row: Float64Array; den: Float64Array }>();
+    set.forEach((d, i) => {
+      let t = tot.get(d.author);
+      if (!t) tot.set(d.author, (t = { row: new Float64Array(p), den: new Float64Array(p) }));
+      addTo(t.row, m.rows[i]); addTo(t.den, m.denom[i]);
+    });
+    const vecCache = new Map<number, Float64Array>();
+    return (_k: number, q: number, a: number) => {
+      const t = tot.get(a)!;
+      if (set[q].author === a) { // leave the questioned document out of its own author's pool
+        const row = addTo(Float64Array.from(t.row), m.rows[q], -1), den = addTo(Float64Array.from(t.den), m.denom[q], -1);
+        return { row, den, vec: applyTransform(tf, row, den) };
+      }
+      let vec = vecCache.get(a);
+      if (!vec) vecCache.set(a, (vec = applyTransform(tf, t.row, t.den)));
+      return { row: t.row, den: t.den, vec };
     };
   };
-  const iCal = inputs(mCal, vCal, pCal);
+  const inputs = (m: M, v: Float64Array[], ps: PairSet, set: Doc[]) => {
+    const K = knownOf(m, v, set);
+    const both = (k: number, q: number, a: number) => {
+      const kk = K(k, q, a);
+      return {
+        f: useF ? poissonLnLR(m.rows[q], m.denom[q], kk.row, kk.den, bg!, shrink).lnLR : NaN,
+        s: useS ? SCORE_FUNCTIONS[sFn!].fn(v[q], kk.vec) : NaN,
+      };
+    };
+    const ss = ps.ss.map((x) => both(x.k, x.q, x.a)), ds = ps.ds.map((x) => both(x.k, x.q, x.a));
+    const one = (r: { f: number; s: number }) => (useF ? r.f : r.s);
+    return {
+      ss: ss.map(one), ds: ds.map(one),
+      ss2: arch === 'hybrid' ? ss.map((r) => r.s) : undefined, ds2: arch === 'hybrid' ? ds.map((r) => r.s) : undefined,
+    };
+  };
+  const iCal = inputs(mCal, vCal, pCal, calDocs);
   progress(0.7, 'Scoring test pairs');
-  const iTest = leakage ? iCal : inputs(mTest, vTest, pTest);
+  const iTest = leakage ? iCal : inputs(mTest, vTest, pTest, testDocs);
 
   // ---------------------------------------------------------------- LR estimation (fitted on calibration only)
   progress(0.8, 'Fitting calibration');
@@ -269,11 +332,11 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   progress(0.97, 'Evaluating the case');
   let caseResult: CaseResult | undefined;
   try {
-    let q: Doc, k: Doc, qLabel: string, kLabel: string, truth: CaseResult['truth'], qInfo: CaseResult['q'] = undefined, kInfo: CaseResult['k'] = undefined;
+    let q: Doc, k: Doc[], qLabel: string, kLabel: string, truth: CaseResult['truth'], qInfo: CaseResult['q'] = undefined, kInfo: CaseResult['k'] = undefined;
     if (c.data.case.source === 'custom') {
       if (simulation || !customCase) throw new Error('No case texts supplied.');
       q = { author: -1, raw: customCase.q, text: process(customCase.q), fc: extractFeatures(process(customCase.q), spec) };
-      k = { author: -2, raw: customCase.k, text: process(customCase.k), fc: extractFeatures(process(customCase.k), spec) };
+      k = [{ author: -2, raw: customCase.k, text: process(customCase.k), fc: extractFeatures(process(customCase.k), spec) }];
       qLabel = 'Questioned text (supplied)'; kLabel = 'Known text (supplied)';
     } else {
       const testAuthors = sp.test.map((a) => authorIds[a]);
@@ -283,18 +346,34 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       const qi = Math.min(c.data.case.questionedDoc ?? 1, qDocs.length - 1);
       let ki = Math.min(c.data.case.knownDoc ?? 0, kDocs.length - 1);
       if (qa === ka && ki === qi) ki = qi === 0 ? 1 : 0;
-      q = qDocs[qi]; k = kDocs[ki];
-      qLabel = `${nameOf(qa)} · document ${qi + 1}`; kLabel = `${nameOf(ka)} · document ${ki + 1}`; truth = qa === ka ? 'same' : 'different';
-      qInfo = { author: qa, name: nameOf(qa), doc: qi + 1 }; kInfo = { author: ka, name: nameOf(ka), doc: ki + 1 };
+      q = qDocs[qi];
+      truth = qa === ka ? 'same' : 'different';
+      qLabel = `${nameOf(qa)} · document ${qi + 1}`;
+      qInfo = { author: qa, name: nameOf(qa), doc: qi + 1 };
+      if (pooled) {
+        const idx = kDocs.map((_, i) => i).filter((i) => !(qa === ka && i === qi));
+        if (!idx.length) throw new Error('The known author has no other documents.');
+        k = idx.map((i) => kDocs[i]);
+        kLabel = `${nameOf(ka)} · ${idx.length === kDocs.length ? 'all' : 'all other'} ${idx.length} documents`;
+        kInfo = { author: ka, name: nameOf(ka), doc: 0, docs: idx.map((i) => i + 1) };
+      } else {
+        k = [kDocs[ki]];
+        kLabel = `${nameOf(ka)} · document ${ki + 1}`;
+        kInfo = { author: ka, name: nameOf(ka), doc: ki + 1 };
+      }
     }
-    const m = countMatrix([k.fc, q.fc], vocab);
+    const mk = countMatrix(k.map((d) => d.fc), vocab), mq = countMatrix([q.fc], vocab);
+    const kRow = new Float64Array(p), kDen = new Float64Array(p);
+    mk.rows.forEach((r, i) => { addTo(kRow, r); addTo(kDen, mk.denom[i]); });
+    const m = { rows: [kRow, mq.rows[0]], denom: [kDen, mq.denom[0]] };
     const [kv, qv] = m.rows.map((r, i) => applyTransform(tf, r, m.denom[i]));
+    const joined = (f: (d: Doc) => string | undefined) => (k.length === 1 || f(k[0]) === undefined ? f(k[0]) : k.map((d, i) => `[Document ${kInfo?.docs?.[i] ?? i + 1}]\n${f(d) ?? ''}`).join('\n\n'));
     let x1: number, x2: number | undefined, terms: Float64Array | undefined, score: number | undefined, unc: number | undefined;
     if (useF) { const r = poissonLnLR(m.rows[1], m.denom[1], m.rows[0], m.denom[0], bg!, shrink); unc = r.lnLR; terms = r.terms; }
     if (useS) score = SCORE_FUNCTIONS[sFn!].fn(qv, kv);
     if (arch === 'hybrid') { x1 = unc!; x2 = score; } else x1 = useF ? unc! : score!;
     caseResult = {
-      key: caseKey(c), qLabel, kLabel, truth, source: c.data.case.source, q: qInfo, k: kInfo, qText: q.text, kText: k.text, qRaw: q.raw, kRaw: k.raw,
+      key: caseKey(c), qLabel, kLabel, truth, source: c.data.case.source, q: qInfo, k: kInfo, qText: q.text, kText: joined((d) => d.text), qRaw: q.raw, kRaw: joined((d) => d.raw),
       qCounts: Array.from(m.rows[1]), kCounts: Array.from(m.rows[0]), qUnits: Array.from(m.denom[1]), kUnits: Array.from(m.denom[0]),
       qVec: Array.from(qv), kVec: Array.from(kv), score, uncalibratedLnLR: unc, poissonTerms: terms && Array.from(terms),
       log10LR: clamp(toLn(x1, x2) / LN10),

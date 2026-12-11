@@ -55,7 +55,7 @@ export function caseLine(c: ViewCtx, opts: { lead?: string } = {}): HTMLElement 
   const who = (a: { author: string; name: string }) => h('span', { class: 'author-name', tabindex: '0', 'data-tip': c.cfg.data.corpus === 'enron' && c.cfg.data.mode === 'empirical' ? `Enron mailbox “${a.author}”. Documents are numbered in date order; each is about 500 words of this person’s sent email, joined together.` : `Author id “${a.author}”` }, a.name);
   const same = cs.truth === 'same';
   return h('p', { class: 'small case-line' }, lead,
-    'questioned text = document ', String(cs.q.doc), ` of ${corpus} `, who(cs.q), '; known text = document ', String(cs.k.doc), ' of ',
-    same ? 'the same author' : [`${corpus} `, who(cs.k)], '. ',
+    'questioned text = document ', String(cs.q.doc), ` of ${corpus} `, who(cs.q), '; known text',
+    cs.k.docs ? [`s = all ${same ? 'other ' : ''}${cs.k.docs.length} documents of `, same ? 'the same author' : [`${corpus} `, who(cs.k)], ', pooled'] : [' = document ', String(cs.k.doc), ' of ', same ? 'the same author' : [`${corpus} `, who(cs.k)]], '. ',
     h('span', { class: 'muted' }, `Both come from the test set, so the true answer is known (${same ? 'same' : 'different'} author). Change the case in Data.`));
 }

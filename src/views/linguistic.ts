@@ -102,7 +102,7 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
       simulation ? h('p', { class: 'banner' }, icon('info'), 'Simulation mode: documents are synthetic counts, so there is no text to show. The table below lists the synthetic features.') :
         h('div', { class: 'texts' },
           h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line sa' }), 'Questioned text'), highlighted(qText ?? '', occurrences(qText ?? '', selKey))),
-          h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line da' }), 'Known text'), highlighted(kText ?? '', occurrences(kText ?? '', selKey)))),
+          h('div', null, h('div', { class: 'label-caps' }, h('i', { class: 'key-line da' }), cs.k?.docs ? `Known texts (${cs.k.docs.length} documents, pooled)` : 'Known text'), highlighted(kText ?? '', occurrences(kText ?? '', selKey)))),
       h('div', { class: 'ling-grid' },
         h('div', null,
           h('div', { class: 'row-head' }, h('h3', { class: 'sub-title' }, `Features (${keys.length} in the vocabulary)`),
