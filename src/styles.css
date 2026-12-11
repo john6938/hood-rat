@@ -372,6 +372,9 @@ td.ratebars { display: table-cell; }
 .drawer-close { float: right; margin: -6px -8px 0 0; }
 .drawer h2 { font-size: 18px; }
 .drawer .levels { display: grid; gap: 8px; margin: 10px 0; }
+.explain-level { margin: 6px 0 12px; }
+.explain-level .segmented { margin-bottom: 8px; }
+.explain-level .lead { margin: 0; }
 .lvl { padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); }
 .lvl:not(.on) { opacity: .7; }
 .lvl.on { border-color: var(--primary-line); opacity: 1; }

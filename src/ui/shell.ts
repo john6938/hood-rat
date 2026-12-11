@@ -1,7 +1,7 @@
 /** Application shell: top bar, decision sidebar, view tabs, split view and the selection inspector. */
 import { run } from '../app/runner';
 import {
-  active, derived, duplicate, redo, removeConfig, result, saveNow, select, setCompare, setDataMode, setDecision, setLevel, setSplit, setView,
+  active, derived, duplicate, redo, removeConfig, result, saveNow, select, setCompare, setDataMode, setDecision, setSplit, setView,
   state, switchTo, toast, undo, VIEWS, type ViewId,
 } from '../app/store';
 import { openDialog, openDrawer } from '../app/ui';
@@ -38,8 +38,6 @@ export function topbar(): HTMLElement {
       modeBtn('illustrative', 'Illustrative', 'Invented examples that explain concepts. No computation.'),
       modeBtn('simulation', 'Simulated', 'Synthetic data generated from stated assumptions.'),
       modeBtn('empirical', 'Empirical', 'Real texts and implemented methods.')),
-    h('div', { class: 'segmented levels', role: 'group', 'aria-label': 'Explanation level' },
-      (['intro', 'intermediate', 'advanced'] as const).map((l) => h('button', { class: state.level === l ? 'on' : '', 'aria-pressed': String(state.level === l), 'data-tip': { intro: 'Plain-language explanations', intermediate: 'Methodological and computational detail', advanced: 'Mathematical, statistical and forensic detail' }[l], onclick: () => setLevel(l) }, { intro: 'Intro', intermediate: 'Intermediate', advanced: 'Advanced' }[l]))),
     h('div', { class: 'top-actions' },
       h('button', { class: 'icon-btn', 'aria-label': 'Undo', 'data-tip': past ? `Undo: ${state.past[cfg.meta.id]!.at(-1)!.label}` : 'Nothing to undo', disabled: !past, onclick: undo }, icon('undo')),
       h('button', { class: 'icon-btn', 'aria-label': 'Redo', 'data-tip': future ? `Redo: ${state.future[cfg.meta.id]!.at(-1)!.label}` : 'Nothing to redo', disabled: !future, onclick: redo }, icon('redo')),

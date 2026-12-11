@@ -74,7 +74,7 @@ export function renderForensic(c: ViewCtx): HTMLElement {
       h('section', { class: 'card' },
         h('h3', null, 'Assumptions and limitations'),
         assumptions.length ? h('ul', null, assumptions.map((a) => h('li', null, a))) : null,
-        limits.length ? h('ul', null, limits.map((f) => h('li', null, h('strong', null, f.title + '. '), f.message))) : h('p', { class: 'small muted' }, 'No further limitations flagged.'),
+        limits.length ? h('ul', null, limits.map((f) => h('li', null, h('strong', null, f.title + '. '), prose(f.message)))) : h('p', { class: 'small muted' }, 'No further limitations flagged.'),
         c.cfg.data.mode === 'simulation' ? h('p', { class: 'warn-text' }, 'Simulated data: this LR concerns synthetic authors and says nothing about real texts.') : null)));
 }
 

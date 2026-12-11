@@ -13,7 +13,6 @@ An LR answers one question: *how much more probable is the linguistic evidence i
 - **Top bar**:
   - the configuration menu (switch, new from a preset, duplicate, rename, history, import, delete);
   - the data mode (Illustrative, Simulated, Empirical);
-  - the explanation level (Intro, Intermediate, Advanced);
   - undo and redo;
   - Compare, Data, Export and Save;
   - the **?** help button.
@@ -22,6 +21,7 @@ An LR answers one question: *how much more probable is the linguistic evidence i
   - ⚠ caution;
   - ✕ incompatible;
   - ↻ needs review.
+- **Explanation level**: the Decision view has an Intro / Intermediate / Advanced switch above each decision's explanation. It changes only that explanation (and which level the drawer highlights); every other view shows the same information at all levels.
 - **View tabs**: eight views of the same system. Choose **+ view** in the selector next to the tabs to show two views side by side.
 - **Selected strip**: the current selection, with **Inspect in** links to the other views that show it.
 - **Explanation drawer**: opens from the ⓘ button on any option and shows its full knowledge-base entry at all three levels, with references.

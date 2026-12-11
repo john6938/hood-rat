@@ -19,14 +19,13 @@ const CORE = [
 
 export function renderMathematical(c: ViewCtx): HTMLElement {
   const steps: DecisionId[] = ['features', 'representation', 'modelling', 'estimation', 'performance'];
-  const detail = c.level !== 'intro';
   const section = (title: string, src: string, caption?: string, vars?: string[][], decision?: DecisionId, option?: string) =>
     h('section', { class: `formula-card ${state.selection?.kind === 'decision' && state.selection.id === decision && (!state.selection.option || state.selection.option === option) ? 'related' : ''}` },
       h('div', { class: 'formula-head' }, h('h3', null, title), h('span', { class: 'tag', 'data-tip': 'Holds for any data; not a calculation on your texts.' }, 'General formulation'),
         decision ? h('button', { class: 'chip', onclick: () => select({ kind: 'decision', id: decision, option }) }, `Decision ${DECISION_BY_ID[decision].num}`) : null),
       tex(src, true),
       caption ? h('p', { class: 'small' }, caption) : null,
-      vars?.length ? (detail ? h('dl', { class: 'vars' }, vars.flatMap(([sym, m]) => [h('dt', null, tex(sym)), h('dd', null, m)])) : h('details', { class: 'vars-toggle' }, h('summary', null, 'What do the symbols mean?'), h('dl', { class: 'vars' }, vars.flatMap(([sym, m]) => [h('dt', null, tex(sym)), h('dd', null, m)])))) : null);
+      vars?.length ? h('dl', { class: 'vars' }, vars.flatMap(([sym, m]) => [h('dt', null, tex(sym)), h('dd', null, m)])) : null);
 
   const cards: HTMLElement[] = CORE.map((x) => section(x.title, x.tex, x.caption, x.vars));
   for (const d of steps) for (const o of c.cfg.decisions[d].selected) {
