@@ -1,6 +1,6 @@
 # RatView: technology stack
 
-A summary of how RatView is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was deployed (11 December 2026). Live site: https://jb11.org/hood-rat/. Source code: https://github.com/john6938/hood-rat.
+A summary of how RatView is built, for describing the software in a paper. All version numbers are those installed when version 0.1.0 was deployed (11 December 2026). Live site: https://jb11.org/ratview/. Source code: https://github.com/john6938/hood-rat.
 
 ## 1. Architecture in brief
 
@@ -155,12 +155,12 @@ Parsing happens entirely in the browser.
 - The main script is 577 kB (185 kB compressed), the worker script 78 kB, and the stylesheet 61 kB.
 - File names carry content hashes, so browsers never use an outdated file.
 - Vite's relative base path (`./`) lets the build run from any folder.
-- **Hosting:** an Apache web server (GoDaddy shared hosting), in the folder `public_html/hood-rat/`, uploaded by FTPS (FTP over TLS).
+- **Hosting:** an Apache web server (GoDaddy shared hosting), in the folder `public_html/ratview/`, uploaded by FTPS (FTP over TLS).
 - An `.htaccess` file in that folder sets content types, compresses text and JSON, sets cache lifetimes and turns off directory listings.
 - **Source code:** Git, hosted on GitHub.
 
 ## 9. Suggested description for a paper
 
-> RatView is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/hood-rat/ and its source code at https://github.com/john6938/hood-rat.
+> RatView is a browser-based workspace for designing, running and evaluating likelihood-ratio (LR) systems for forensic authorship analysis. It is a static client-side application written in TypeScript (7.0) and built with Vite (8.4); all computation runs in the user's browser, in a background Web Worker, so that no text is transmitted to a server. Apart from KaTeX (formula typesetting) and fflate (zip parsing), every component, including feature extraction, Poisson and score-based models, logistic-regression, kernel-density and Gaussian calibration, Cllr, Cllr_min, EER, Tippett, DET and ROC analysis, and an author-level bootstrap, was implemented for the project, and each statistical function was verified against independent reference values computed with NumPy, SciPy and scikit-learn. Every random step uses a recorded seed, so any configuration reproduces its results exactly. The built-in validation corpus is derived from the sent email of 120 Enron employees (1,843 documents of 500 words); users can also upload their own corpora, which remain in the browser. The tool is available at https://jb11.org/ratview/ and its source code at https://github.com/john6938/hood-rat.
 
 Adjust the version numbers if the software is updated before submission. `package.json` and `package-lock.json` record the exact versions used to build any given release.

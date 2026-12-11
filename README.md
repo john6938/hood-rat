@@ -21,7 +21,7 @@ It shows every system from eight synchronised perspectives: Decision, Pipeline, 
 - **Presets** after Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024, described only), plus conventional and deliberately problematic systems.
 - **Compatibility rules** flag invalid or questionable choices. Compatibility is not validity.
 
-Live: https://jb11.org/hood-rat/
+Live: https://jb11.org/ratview/
 
 A teaching and research tool. Not validated for casework.
 

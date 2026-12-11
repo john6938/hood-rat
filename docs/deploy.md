@@ -24,14 +24,14 @@ Node 20 or later is needed. The built-in corpus `public/corpus/enron.json` is in
 
 It applies only to the folder it is in.
 
-## jb11.org/hood-rat
+## jb11.org/ratview
 
-The site is served at https://jb11.org/hood-rat/, which is `public_html/hood-rat/` on the host. Upload the *contents* of `dist/` into that folder by FTPS, or zip them and extract the zip in cPanel File Manager **inside that folder only**.
+The site is served at https://jb11.org/ratview/, which is `public_html/ratview/` on the host. Upload the *contents* of `dist/` into that folder by FTPS, or zip them and extract the zip in cPanel File Manager **inside that folder only**.
 
-`public_html` holds other projects and the site's own `index.html` and `.htaccess`. Never delete, rename or overwrite anything outside `public_html/hood-rat/`. To publish a new version, upload over the existing files. Old hashed assets can stay: they are small, and nothing refers to them any more.
+`public_html` holds other projects and the site's own `index.html` and `.htaccess`. Never delete, rename or overwrite anything outside `public_html/ratview/`. To publish a new version, upload over the existing files. Old hashed assets can stay: they are small, and nothing refers to them any more.
 
 After uploading, check:
-1. https://jb11.org/hood-rat/ loads.
+1. https://jb11.org/ratview/ loads.
 2. `corpus/enron.json` returns 200 compressed.
 3. An empirical run completes.
 4. https://jb11.org/ itself is unchanged.

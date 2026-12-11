@@ -314,7 +314,7 @@ function help() {
     h('p', { class: 'small' }, 'Tab moves between controls, Enter or Space activates, Esc closes. Ctrl+Z / Ctrl+Y undo and redo. Tooltips also appear on keyboard focus.'),
     h('h3', { class: 'sub-title' }, 'Glossary'),
     h('dl', { class: 'kv glossary' }, Object.entries(GLOSSARY).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
-    h('p', { class: 'small muted' }, 'RatView v0.1 · jb11.org/hood-rat'));
+    h('p', { class: 'small muted' }, 'RatView v0.1 · jb11.org/ratview'));
 }
 
 let scrolledTo: string | null = null;

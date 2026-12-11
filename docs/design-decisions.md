@@ -5,7 +5,7 @@ Agreed with the project lead on 2026-12-11 unless stated otherwise.
 | Decision | Reason |
 |---|---|
 | Name **RatView**, subtitle "Likelihood-ratio for authorship analysis", with *hood-rat* highlighted | The name is contained in "likelihood-ratio". The remit's working title (PRISM) belongs to a different project. |
-| Fully client-side; no server | Privacy: questioned texts never leave the user's machine. Also simple static hosting at jb11.org/hood-rat. |
+| Fully client-side; no server | Privacy: questioned texts never leave the user's machine. Also simple static hosting at jb11.org/ratview. |
 | Same look and stack as PRISM | One family of tools: dark jb11 theme, black chrome, orange accent, and the four section colours reused for the four stages. TypeScript + Vite + Vitest, plain DOM, Web Worker. |
 | Highly visual, minimal interface | The main audience is non-statisticians. Detail sits in tooltips and the explanation drawer. Every decision and option has two explanations shown together: a lay explanation (plain language) and a technical one (method, computation, formulas and sources). An earlier version had three levels (Intro, Intermediate, Advanced) behind a switch; two explanations shown at once proved simpler, and nothing was lost: the technical explanation holds both former Intermediate and Advanced texts. |
 | Enron corpus, not the Telegraph corpus | Copyright: the Enron emails are public. With 120 authors, a 70/20/10 split leaves 12 test authors, which is small; this is mitigated by author-level bootstrap intervals and a rule that says so. |
