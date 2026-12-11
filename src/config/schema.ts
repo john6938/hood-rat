@@ -130,15 +130,18 @@ export function parseConfig(raw: unknown): Config {
 }
 
 /**
- * A stable string of everything that affects computed results: decisions 4–11
- * and the data specification. Results are stored with this key; a result whose
+ * A stable string of everything that affects computed results: decisions 4–10,
+ * the bootstrap setting of decision 11, and the data specification. Results are stored with this key; a result whose
  * key differs from the current configuration's is stale and is never shown as current.
  */
 export function computationKey(c: Config): string {
   const ids: DecisionId[] = ['features', 'representation', 'confounding', 'architecture', 'modelling', 'estimation', 'validation'];
   const pick = Object.fromEntries(ids.map((id) => [id, { s: [...c.decisions[id].selected].sort(), p: sortObj(c.decisions[id].params) }]));
   const { case: _case, ...data } = c.data;
-  return JSON.stringify({ pick, data: { ...data, simulation: data.mode === 'simulation' ? data.simulation : undefined } });
+  // Of decision 11, only the bootstrap is computed (the plots and metrics are derived from the same LRs).
+  const perf = c.decisions.performance;
+  const boot = perf.selected.includes('bootstrap') ? perf.params['bootstrap.reps'] ?? 'default' : null;
+  return JSON.stringify({ pick, boot, data: { ...data, simulation: data.mode === 'simulation' ? data.simulation : undefined } });
 }
 
 /** The key for the case evaluation: the computation key plus the case specification. */

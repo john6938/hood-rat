@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "corpus": "python3 -I scripts/build_enron.py corpus-raw/enron_mail_20150507.tar.gz public/corpus/enron.json",
-    "reference": "~/.venvs/hood-rat-ref/bin/python scripts/reference_values.py tests/reference/values.json"
+    "reference": "~/.venvs/hood-rat-ref/bin/python scripts/reference_values.py tests/reference/values.json",
+    "docs:kb": "rolldown scripts/gen-docs.ts --format esm --platform node -o node_modules/.cache/gen-docs.mjs && node node_modules/.cache/gen-docs.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

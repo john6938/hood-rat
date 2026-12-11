@@ -1,0 +1,258 @@
+# Knowledge base
+
+_Generated from `src/kb/` by `npm run docs:kb`. Do not edit by hand._
+
+Status: **executable** = implemented and tested against independent reference values; **simulation only** = runs on synthetic data; **described only** = explained, not implemented (a system using it can be designed but not executed).
+
+## Stage 1: Conceptualisation (decisions 01–03)
+
+What question is being asked, and against whom?
+
+### 1. Authorship problem
+
+*What authorship problem are we addressing?* — required, one option.
+
+Before measuring anything, be clear about the question. Did the person who wrote the known texts also write the questioned text? Or which of several people wrote it?
+
+| Option | Status | Summary |
+|---|---|---|
+| Authorship verification | executable | Did the author of the known texts also write the questioned text? |
+| Closed-set attribution | described only | Which of a fixed set of candidates wrote the questioned text? |
+| Open-set attribution | described only | Which candidate, if any, wrote the questioned text? |
+| Author profiling | described only | What kind of person wrote the text (e.g. age, first language)? |
+
+### 2. Competing propositions
+
+*What propositions are being evaluated?* — required, one option.
+
+A likelihood ratio always compares two explanations of the evidence: usually "the same person wrote both" and "someone else wrote the questioned text".
+
+| Option | Status | Summary |
+|---|---|---|
+| Same author vs other author from the relevant population | executable | Hp: same author. Hd: a different author drawn from the relevant population. |
+| Same author vs a specific alternative author | described only | Hd names one other person who might have written the text. |
+
+Parameters: `hp` (Hp, default The questioned text was written by the author of the known texts.); `hd` (Hd, default The questioned text was written by some other author from the relevant population.).
+
+### 3. Relevant population
+
+*What constitutes the relevant population?* — required, one option.
+
+To know how unusual a match is, compare it with other writers who could have written the text. Those writers are the relevant population.
+
+| Option | Status | Summary |
+|---|---|---|
+| Matched to the case conditions | executable | Population data match the register, genre and period of the case texts. |
+| Convenience sample | executable | Whatever data are available, without arguing that they represent the population. |
+| Case-specific sample | described only | Data collected for this case from people who could plausibly be the author. |
+| Synthetic population | simulation only | Authors generated from stated statistical assumptions (Simulation mode). |
+
+Parameters: `description` (Population description, default Writers of corporate email in American English, c. 1999–2002 (Enron sent mail).).
+
+## Stage 2: Representation (decisions 04–06)
+
+How texts become numbers.
+
+### 4. Feature extraction
+
+*Which linguistic features should be extracted?* — required, one or more options.
+
+Features are the countable things in a text that might reveal an author’s habits, such as common words, punctuation or short strings of letters.
+
+| Option | Status | Summary |
+|---|---|---|
+| Character n-grams | executable | Overlapping sequences of n characters, including spaces and punctuation. |
+| Word n-grams | executable | Single words (n = 1) or sequences of n words. |
+| Function words | executable | Frequencies of grammatical words such as "the", "of", "which". |
+| Punctuation | executable | Frequencies of punctuation marks. |
+| Part-of-speech n-grams | described only | Sequences of grammatical categories (e.g. DET ADJ NOUN). |
+| Synthetic feature counts | simulation only | Counts generated from the simulation settings instead of extracted from texts. |
+
+Parameters: `char.n` (Character n, default 3); `word.n` (Word n, default 1); `topK` (Vocabulary size (per open feature type), default 200); `lowercase` (Lowercase, default true).
+
+### 5. Feature representation
+
+*How should linguistic features be represented?* — required, one option.
+
+Counts can be used as they are or turned into proportions or weighted scores. The choice changes which models can be used.
+
+| Option | Status | Summary |
+|---|---|---|
+| Raw counts | executable | How many times each feature occurs. |
+| Relative frequencies | executable | Counts divided by the number of units in the text. |
+| TF-IDF | executable | Relative frequencies weighted down for features found in many documents. |
+| Standardised frequencies (z-scores) | executable | Relative frequencies centred and scaled by their training mean and standard deviation. |
+| Presence/absence | executable | 1 if the feature occurs, 0 if not. |
+
+### 6. Confounding variation
+
+*How should confounding variation be controlled?* — optional, one or more options.
+
+Texts differ for reasons other than who wrote them: topic, length, genre, audience. Unless controlled, these can look like authorship.
+
+| Option | Status | Summary |
+|---|---|---|
+| Fixed text length | executable | Cut every document to the same number of words. |
+| Topic masking (text distortion) | executable | Mask every word that is not among the most frequent words, keeping punctuation and word length. |
+| Register matching by design | described only | Use only population and validation texts of the same register as the case. |
+| No explicit control | executable | Proceed without controlling confounds (state this explicitly). |
+
+Parameters: `length` (Text length (words), default 500); `keep` (Words kept unmasked, default 150).
+
+## Stage 3: Computation (decisions 07–09)
+
+How numbers become likelihood ratios.
+
+### 7. LR architecture
+
+*Should the system be feature-based, score-based or hybrid?* — required, one option.
+
+Either model the features directly under each proposition (feature-based), or reduce each comparison to one similarity score and then ask how likely that score is under each proposition (score-based). A hybrid combines both.
+
+| Option | Status | Summary |
+|---|---|---|
+| Score-based | executable | Compare texts with one similarity score, then convert the score into an LR. |
+| Feature-based | executable | Model the probability of the observed features under each proposition directly. |
+| Hybrid (fusion) | executable | Run a feature-based and a score-based subsystem, then fuse their outputs into one LR. |
+
+### 8. Modelling
+
+*How should features or scores be modelled?* — required, one or more options.
+
+For a feature-based system, choose a probability model of the feature counts. For a score-based system, choose how to measure similarity.
+
+| Option | Status | Summary |
+|---|---|---|
+| Poisson model | executable | Feature counts follow Poisson distributions with author-specific (Hp) or population (Hd) rates. |
+| Dirichlet-multinomial model | described only | A count model that allows an author’s texts to vary more than Poisson/multinomial models allow. |
+| Multivariate kernel density (MVKD) | described only | Two-level model of continuous features: within-author normal, between-author kernel density. |
+| LambdaG (grammar-model LR) | described only | Compares how well a language model of the known author’s grammar and a reference model predict the questioned text. |
+| Cosine similarity | executable | The cosine of the angle between two feature vectors: 1 = same direction. |
+| Euclidean distance | executable | Straight-line distance between two feature vectors: 0 = identical. |
+| Manhattan distance | executable | Sum of absolute differences between feature values: 0 = identical. |
+
+Parameters: `poisson.c` (Shrinkage (pseudo-units), default 100).
+
+### 9. LR estimation
+
+*How should likelihood ratios be estimated or calibrated?* — required, one option.
+
+A score is not yet a likelihood ratio. This step learns, from pairs whose truth is known, how to turn scores (or raw model outputs) into LRs that mean what they say.
+
+| Option | Status | Summary |
+|---|---|---|
+| Logistic-regression calibration | executable | Fit ln LR = a + b·s on calibration pairs. |
+| Kernel density ratio | executable | Smooth histograms of same- and different-author scores; LR = ratio of their heights. |
+| Gaussian density ratio | executable | Fit a normal curve to each class of scores; LR = ratio of the two curves. |
+| Direct (model output used as LR) | executable | Use the probability model’s LR as it is, without calibration. |
+| Logistic-regression fusion | executable | Combine the subsystems’ outputs: ln LR = a + b₁y₁ + b₂y₂, fitted on calibration pairs. |
+| PAV (isotonic) calibration | described only | Non-parametric monotonic calibration. |
+
+Parameters: `kde.bw` (Bandwidth multiplier, default 1).
+
+## Stage 4: Evaluation (decisions 10–12)
+
+How good is the system, and what may be said with it?
+
+### 10. Validation
+
+*How should the system be validated?* — required, one option.
+
+Test the system on pairs it has never seen, whose truth is known, to find out how well it works.
+
+| Option | Status | Summary |
+|---|---|---|
+| Author-disjoint train / calibration / test split | executable | Different authors in each set (default 70 / 20 / 10 %). |
+| Author-level cross-validation | described only | Rotate which authors are held out, and pool results. |
+| Test on the calibration data | executable | Evaluate on the same pairs used to train the calibration (not recommended). |
+
+### 11. Performance & uncertainty
+
+*How should performance and uncertainty be quantified?* — required, one or more options.
+
+Two things matter: does the system separate same-author from different-author pairs (discrimination), and are its LR values honest (calibration)?
+
+| Option | Status | Summary |
+|---|---|---|
+| Cllr | executable | Overall LR quality: 0 is perfect, 1 is no better than always saying LR = 1. |
+| Cllr_min and calibration loss | executable | Cllr after the best possible recalibration (discrimination only), and the gap to Cllr. |
+| Equal error rate | executable | The error rate at the threshold where both kinds of error are equally frequent. |
+| Tippett plot | executable | Cumulative proportions of same- and different-author LRs above each value. |
+| DET curve | executable | Miss rate against false-alarm rate on normal-deviate axes. |
+| ROC curve | executable | Hit rate against false-alarm rate for every threshold. |
+| Author-level bootstrap intervals | executable | 95% intervals for Cllr and EER, resampling test authors. |
+| Split-seed sensitivity | described only | Repeat validation with different random splits. |
+
+Parameters: `bootstrap.reps` (Bootstrap replicates, default 200).
+
+### 12. Evidential reporting
+
+*How should the evidence be interpreted and reported?* — required, one or more options.
+
+An LR says how much more probable the evidence is under one proposition than the other. It does not say how probable either proposition is.
+
+| Option | Status | Summary |
+|---|---|---|
+| Numeric LR (and log₁₀ LR) | executable | Report the number itself, e.g. LR = 120 (log₁₀ LR = 2.1). |
+| Verbal scale (ENFSI 2015) | executable | Translate the LR into words such as "moderate support". |
+| Posterior illustration (prior × LR) | executable | Show how the LR would change a range of prior odds, without choosing a prior. |
+| Categorical conclusion ("is / is not the author") | described only | A yes/no identification. |
+
+## Presets
+
+| Preset | Kind | Summary |
+|---|---|---|
+| Score-based: bag of words + cosine (after Ishihara 2021) | published | Frequent-word profile, standardised frequencies, cosine similarity, logistic-regression calibration. |
+| Feature-based: Poisson model (after Carne & Ishihara 2020) | published | Word counts modelled as Poisson under each proposition, then logistic-regression calibration. |
+| Grammar-model LR: LambdaG (after Nini et al. 2024) | published | Part-of-speech n-gram language models of the known author and of a reference population. Described only: not yet executable. |
+| Conventional score-based system | conventional | Character 3-grams, relative frequencies, cosine similarity, logistic-regression calibration. |
+| Conventional feature-based system | conventional | Function-word counts, Poisson model, logistic-regression calibration. |
+| Hybrid system with logistic-regression fusion | conventional | Function words and punctuation: a Poisson subsystem and a cosine subsystem, fused on calibration pairs. Conceptually similar to fused systems such as Ishihara (2017), not a reproduction. |
+| A methodologically problematic system | problematic | For exploration: contains an invalid combination and several weaknesses. Find and fix them. |
+
+**Score-based: bag of words + cosine (after Ishihara 2021)** — simplifications: Applied to Enron email, not the data of the original study. Vocabulary size, standardisation and score details are Hood-rat defaults, not taken from the paper. Validation design (70/20/10 author split) is Hood-rat’s.
+
+**Feature-based: Poisson model (after Carne & Ishihara 2020)** — simplifications: Simplified Poisson model: independent features, known-author rate shrunk towards the population rate. Features and data differ from the original study. Calibration step follows Hood-rat’s logistic regression.
+
+**Grammar-model LR: LambdaG (after Nini et al. 2024)** — simplifications: Not implemented in Hood-rat: the pipeline is conceptual and cannot be run. Classification as "feature-based" is Hood-rat’s, for consistency with its architecture decision (to confirm with the author).
+
+## References
+
+All entries are marked unchecked until verified against the original publication.
+
+- `aitken2004` — Aitken, C. G. G., & Lucy, D. (2004). Evaluation of trace evidence in the form of multivariate data. Journal of the Royal Statistical Society: Series C (Applied Statistics), 53(1), 109–122.
+- `aitken2004book` — Aitken, C. G. G., & Taroni, F. (2004). Statistics and the evaluation of evidence for forensic scientists (2nd ed.). Wiley.
+- `bolck2015` — Bolck, A., Ni, H., & Lopatka, M. (2015). Evaluating score- and feature-based likelihood ratio models for multivariate continuous data: Applied to forensic MDMA comparison. Law, Probability and Risk, 14(3), 243–266.
+- `brummer2006` — Brümmer, N., & du Preez, J. (2006). Application-independent evaluation of speaker detection. Computer Speech & Language, 20(2–3), 230–275. https://doi.org/10.1016/j.csl.2005.08.001
+- `burrows2002` — Burrows, J. (2002). 'Delta': A measure of stylistic difference and a guide to likely authorship. Literary and Linguistic Computing, 17(3), 267–287. https://doi.org/10.1093/llc/17.3.267
+- `carne2020` — Carne, M., & Ishihara, S. (2020). Feature-based forensic text comparison using a Poisson model for likelihood ratio estimation. Proceedings of the 18th Annual Workshop of the Australasian Language Technology Association (ALTA 2020), 32–42.
+- `enfsi2015` — ENFSI (2015). ENFSI guideline for evaluative reporting in forensic science. European Network of Forensic Science Institutes.
+- `evert2017` — Evert, S., Proisl, T., Jannidis, F., Reger, I., Pielström, S., Schöch, C., & Vitt, T. (2017). Understanding and explaining Delta measures for authorship attribution. Digital Scholarship in the Humanities, 32(suppl. 2), ii4–ii16.
+- `evett1998` — Evett, I. W. (1998). Towards a uniform framework for reporting opinions in forensic science casework. Science & Justice, 38(3), 198–202.
+- `fawcett2006` — Fawcett, T. (2006). An introduction to ROC analysis. Pattern Recognition Letters, 27(8), 861–874. https://doi.org/10.1016/j.patrec.2005.10.010
+- `grant2022` — Grant, T. (2022). The idea of progress in forensic authorship analysis. Cambridge University Press (Elements in Forensic Linguistics).
+- `ishihara2014` — Ishihara, S. (2014). A likelihood ratio-based evaluation of strength of authorship attribution evidence in SMS messages using N-grams. International Journal of Speech, Language and the Law, 21(1), 23–49.
+- `ishihara2017` — Ishihara, S. (2017). Strength of linguistic text evidence: A fused forensic text comparison system. Forensic Science International, 278, 184–197.
+- `ishihara2021` — Ishihara, S. (2021). Score-based likelihood ratios for linguistic text evidence with a bag-of-words model. Forensic Science International, 327, 110980.
+- `klimt2004` — Klimt, B., & Yang, Y. (2004). The Enron corpus: A new dataset for email classification research. Machine Learning: ECML 2004 (Lecture Notes in Computer Science 3201), 217–226. https://doi.org/10.1007/978-3-540-30115-8_22
+- `marquis2016` — Marquis, R., Biedermann, A., Cadola, L., Champod, C., Gueissaz, L., Massonnet, G., Mazzella, W. D., Taroni, F., & Hicks, T. (2016). Discussion on how to implement a verbal scale in a forensic laboratory: Benefits, pitfalls and suggestions to avoid misunderstandings. Science & Justice, 56(5), 364–370.
+- `martin1997` — Martin, A., Doddington, G., Kamm, T., Ordowski, M., & Przybocki, M. (1997). The DET curve in assessment of detection task performance. Proceedings of Eurospeech 1997, 1895–1898.
+- `martire2013` — Martire, K. A., Kemp, R. I., Watkins, I., Sayle, M. A., & Newell, B. R. (2013). The expression and interpretation of uncertain forensic science evidence: Verbal equivalence, evidence strength, and the weak evidence effect. Law and Human Behavior, 37(3), 197–207.
+- `meuwly2017` — Meuwly, D., Ramos, D., & Haraksim, R. (2017). A guideline for the validation of likelihood ratio methods used for forensic evidence evaluation. Forensic Science International, 276, 142–153.
+- `morrison-verbal` — Morrison, G. S. (to confirm). Criticism of verbal expressions of likelihood ratios (publication to be confirmed with the author). —.
+- `morrison2011` — Morrison, G. S. (2011). Measuring the validity and reliability of forensic likelihood-ratio systems. Science & Justice, 51(3), 91–98. https://doi.org/10.1016/j.scijus.2011.03.002
+- `morrison2013` — Morrison, G. S. (2013). Tutorial on logistic-regression calibration and fusion: Converting a score to a likelihood ratio. Australian Journal of Forensic Sciences, 45(2), 173–197. https://doi.org/10.1080/00450618.2012.733025
+- `morrison2016` — Morrison, G. S., & Enzinger, E. (2016). What should a forensic practitioner’s likelihood ratio be?. Science & Justice, 56(5), 374–379.
+- `morrison2018` — Morrison, G. S., & Enzinger, E. (2018). Score based procedures for the calculation of forensic likelihood ratios – Scores should take account of both similarity and typicality. Science & Justice, 58(1), 47–58.
+- `morrison2021` — Morrison, G. S., Enzinger, E., Hughes, V., Jessen, M., Meuwly, D., Neumann, C., Planting, S., Thompson, W. C., van der Vloed, D., Ypma, R. J. F., Zhang, C., Anonymous, A., & Anonymous, B. (2021). Consensus on validation of forensic voice comparison. Science & Justice, 61(3), 299–309.
+- `mosteller1964` — Mosteller, F., & Wallace, D. L. (1964). Inference and disputed authorship: The Federalist. Addison-Wesley.
+- `nini2023` — Nini, A. (2023). A theory of linguistic individuality for authorship analysis. Cambridge University Press (Elements in Forensic Linguistics).
+- `nini2024` — Nini, A., Halvani, O., Graner, L., Gherardi, V., & Ishihara, S. (2024). Authorship verification based on the likelihood ratio of grammar models. arXiv preprint arXiv:2403.08462. https://arxiv.org/abs/2403.08462
+- `robertson2016` — Robertson, B., Vignaux, G. A., & Berger, C. E. H. (2016). Interpreting evidence: Evaluating forensic science in the courtroom (2nd ed.). Wiley.
+- `salton1988` — Salton, G., & Buckley, C. (1988). Term-weighting approaches in automatic text retrieval. Information Processing & Management, 24(5), 513–523. https://doi.org/10.1016/0306-4573(88)90021-0
+- `silverman1986` — Silverman, B. W. (1986). Density estimation for statistics and data analysis. Chapman and Hall.
+- `stamatatos2009` — Stamatatos, E. (2009). A survey of modern authorship attribution methods. Journal of the American Society for Information Science and Technology, 60(3), 538–556. https://doi.org/10.1002/asi.21001
+- `stamatatos2017` — Stamatatos, E. (2017). Authorship attribution using text distortion. Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics (EACL), 1138–1149.
+- `thompson1987` — Thompson, W. C., & Schumann, E. L. (1987). Interpretation of statistical evidence in criminal trials: The prosecutor's fallacy and the defense attorney's fallacy. Law and Human Behavior, 11(3), 167–187. https://doi.org/10.1007/BF01044641
+- `tippett1968` — Tippett, C. F., Emerson, V. J., Fereday, M. J., Lawton, F., Richardson, A., Jones, L. T., & Lampert, S. M. (1968). The evidential value of the comparison of paint flakes from sources other than vehicles. Journal of the Forensic Science Society, 8(2–3), 61–65.
+- `zadrozny2002` — Zadrozny, B., & Elkan, C. (2002). Transforming classifier scores into accurate multiclass probability estimates. Proceedings of the 8th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 694–699.

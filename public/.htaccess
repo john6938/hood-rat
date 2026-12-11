@@ -1,0 +1,22 @@
+# Hood-rat on Apache / LiteSpeed (cPanel hosting). Copied into dist/ by Vite; affects only this folder.
+# Ignored by hosts that do not read .htaccess.
+
+AddType application/json .json
+AddType text/javascript .js .mjs
+AddType image/svg+xml .svg
+
+# Compress text: the Enron corpus (5.4 MB) downloads as about 2 MB.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# Hashed assets and the corpus change only when the app is rebuilt; index.html is always re-checked.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType application/json "access plus 7 days"
+  ExpiresByType text/javascript "access plus 30 days"
+  ExpiresByType text/css "access plus 30 days"
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+Options -Indexes

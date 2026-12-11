@@ -1,0 +1,24 @@
+# Design decisions
+
+Agreed with the project lead on 2026-12-11 unless stated otherwise.
+
+| Decision | Reason |
+|---|---|
+| Name **Hood-rat**, subtitle "Likelihood-ratio for authorship analysis", with *hood-rat* highlighted | The name is contained in "likelihood-ratio". The remit's working title (PRISM) belongs to a different project. |
+| Fully client-side; no server | Privacy: questioned texts never leave the user's machine. Also simple static hosting at jb11.org/hood-rat. |
+| Same look and stack as PRISM | One family of tools: dark jb11 theme, black chrome, orange accent, and the four section colours reused for the four stages. TypeScript + Vite + Vitest, plain DOM, Web Worker. |
+| Highly visual, minimal interface | The main audience is non-statisticians. Detail sits in tooltips, the explanation drawer and three explanation levels (Intro, Intermediate, Advanced) chosen in the top bar. |
+| Enron corpus, not the Telegraph corpus | Copyright: the Enron emails are public. With 120 authors, a 70/20/10 split leaves 12 test authors, which is small; this is mitigated by author-level bootstrap intervals and a rule that says so. |
+| 500-word documents, 4–20 per author | Long enough for stable function-word rates; enough documents for same-author pairs; the cap stops prolific authors dominating. |
+| Split 70/20/10 by author | Training authors define the vocabulary and population, calibration authors fit the score-to-LR model, and test authors are unseen. The split is by author, never by document, so no author is in two sets. |
+| Published presets as defaults: Ishihara score-based, Carne & Ishihara Poisson, Nini LambdaG | Users can choose any preset. Each published preset lists its simplifications and is described as "after", never as a reproduction. LambdaG is *described only*: grammar-model LRs need a tagger and language models that Hood-rat does not have. |
+| LambdaG classified as feature-based | To be confirmed with Andrea Nini. |
+| Verbal scale shown **with** Geoffrey Morrison's criticism | Both appear in the Forensic view. The criticism text is a draft summary to be checked with Morrison (the project lead will show him the tool). |
+| Three data modes, never mixed | Every chart has a badge. Theoretical illustrations inside empirical views keep the Illustrative badge. |
+| Statuses: executable, simulation only, described only | The tool can design more than it can run. A system that uses a described-only method cannot be executed, and the interface says so instead of pretending. |
+| Results keyed to the configuration | Stale results are greyed and labelled, never shown as current. The pipeline marks stale components with ⟳. |
+| Statistics verified against NumPy, SciPy and scikit-learn | So that numbers shown to students and experts can be trusted. |
+| References added freely, all marked "to verify" | The project lead checks every reference. DOIs are kept only where certain. |
+| Hybrid: the Poisson branch reads raw counts | The representation choice applies to the score branch. The rule requiring counts applies only to feature-based systems. |
+| Dual-axis charts avoided | The score distributions and the calibration function are two charts, each with one y-axis. |
+| Colours | Same-author blue `#3d8fe0` with a solid line; different-author orange `#d98a26` with a dashed line. Checked for colour-vision deficiency on the dark surface. Line style is a second cue. |

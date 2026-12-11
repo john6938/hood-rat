@@ -1,11 +1,46 @@
 # Hood-rat
 
-**Likelihood-ratio for authorship analysis**
+**Likeli<ins>hood-rat</ins>io for authorship analysis**
 
-Hood-rat is a browser-based educational and research environment for constructing, exploring, comparing and (where supported) executing likelihood-ratio (LR) systems for forensic authorship analysis.
+Hood-rat is a browser-based educational and research environment for constructing, exploring, comparing and executing likelihood-ratio (LR) systems for forensic authorship analysis. It is built around twelve methodological decisions in four stages:
+- Conceptualisation;
+- Representation;
+- Computation;
+- Evaluation.
 
-It runs entirely client-side: no texts or configurations are sent to a server.
+It shows every system from eight synchronised perspectives: Decision, Pipeline, Linguistic, Mathematical, Statistical, Evaluation, Forensic and Implementation.
 
-Planned deployment: https://jb11.org/hood-rat/
+- **Runs entirely in your browser.** No texts or configurations are sent to a server.
+- **Three data modes, never mixed:** illustrative examples, simulated data, and empirical results on real texts. The built-in corpus is the Enron sent-email corpus: 120 authors and 1,843 documents of 500 words. You can also upload your own corpus.
+- **Executable methods** are implemented and tested against NumPy, SciPy and scikit-learn:
+  - features: character and word n-grams, function words, punctuation;
+  - representations: counts, relative frequencies, binary, TF-IDF, z-scores;
+  - models: the Poisson feature-based LR; cosine, Euclidean and Manhattan scores;
+  - calibration and fusion: logistic regression, KDE, Gaussian;
+  - metrics: Cllr, Cllr min, EER, Tippett, DET and ROC, with author-level bootstrap intervals.
+- **Presets** after Ishihara (2021), Carne & Ishihara (2020) and Nini et al. (2024, described only), plus conventional and deliberately problematic systems.
+- **Compatibility rules** flag invalid or questionable choices. Compatibility is not validity.
 
-> Status: in design. Source, documentation and tests will be added here as development proceeds.
+Live: https://jb11.org/hood-rat/
+
+A teaching and research tool. Not validated for casework.
+
+## Documentation
+
+- [User guide](docs/user-guide.md)
+- [Developer guide](docs/developer-guide.md)
+- [Configuration format](docs/configuration.md)
+- [Knowledge base](docs/knowledge-base.md) and [rules](docs/rules.md) (generated from the source)
+- [Corpora](docs/corpus.md)
+- [Design decisions](docs/design-decisions.md)
+- [Limitations and outstanding tasks](docs/limitations.md)
+- [Install and deploy](docs/deploy.md)
+
+## Quick start
+
+```
+npm install
+npm run dev
+npm test
+npm run build
+```
