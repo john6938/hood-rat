@@ -6,7 +6,7 @@ import { first } from '../kb/params';
 import { fmt, fmtLR, h } from '../ui/dom';
 import { modeBadge } from '../ui/charts';
 import { tex } from '../ui/math';
-import { type ViewCtx, resultBanner } from './context';
+import { caseLine, type ViewCtx, resultBanner } from './context';
 import { lnLRAt, range } from './model';
 
 let sliderX: number | null = null;
@@ -81,7 +81,8 @@ function worked(c: ViewCtx): HTMLElement {
   return h('section', { class: 'worked' },
     h('div', { class: 'formula-head' }, h('h3', null, 'This case, step by step'), modeBadge(c.cfg.data.mode)),
     resultBanner(c),
-    h('p', { class: 'small' }, `Questioned ${cs.qLabel}; known ${cs.kLabel}. Parameters a, b (or densities) were fitted on ${r.calibration.inSS.length} same-author and ${r.calibration.inDS.length} different-author calibration pairs.`),
+    caseLine(c),
+    h('p', { class: 'small muted' }, `The calibration parameters (a, b, or the densities) were fitted on ${r.calibration.inSS.length} same-author and ${r.calibration.inDS.length} different-author calibration pairs.`),
     lines, sliderEl);
 }
 

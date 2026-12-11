@@ -6,10 +6,11 @@
 
 **Procedure.**
 1. Read only each mailbox owner's sent folders: `sent`, `_sent_mail` and `sent_items`.
-2. Keep only emails whose `From` address is the owner's, taken as the mailbox's most common sender. This removes mail sent by assistants.
+2. Keep only emails whose `From` address is the owner's, taken as the mailbox's most common sender. This drops mail sent from other accounts. In three mailboxes the most common sender is an assistant (see *Names and assistants* below).
 3. Cut quoted and forwarded text at the first reply or forward marker, and drop emails under 5 words and exact duplicates.
 4. Mask email addresses, URLs and phone numbers as `[EMAIL]`, `[URL]` and `[PHONE]`.
-5. Join each author's emails in date order and cut them into consecutive 500-word documents. Keep authors with at least 4 documents. Cap at 20 documents, chosen evenly spaced in time.
+5. Record a display name for each author: the most common name in the `X-From` header of the emails kept, normalised to "First Last" (middle initials and notes in brackets removed). The mailbox name, such as `ward-k`, stays as the stable identifier that is saved in configurations and exports; the interface shows the name.
+6. Join each author's emails in date order and cut them into consecutive 500-word documents. Keep authors with at least 4 documents. Cap at 20 documents, chosen evenly spaced in time.
 
 **Result.** The builder read 125,683 emails and kept 67,269. It dropped:
 - 23,538 duplicates;
@@ -17,6 +18,11 @@
 - 9,370 emails not written by the owner.
 
 That gives 120 authors and 1,843 documents. 28 authors had too little text. With the default 70/20/10 split and seed 20261211, the authors divide into 84 training, 24 calibration and 12 test authors.
+
+**Names and assistants.** Because only the most common sender address in a mailbox is kept, the author is whoever actually sent the mail, which is not always the mailbox owner. Three mailboxes are written by assistants, and Hood-rat names them accordingly:
+- `lay-k` is Rosalee Fleming, not Kenneth Lay;
+- `skilling-j` is Sherri Sera, not Jeffrey Skilling;
+- `whalley-l` is Liz Taylor.
 
 **Known limitations.**
 - **Register:** corporate email in American English, c. 1999–2002. Results do not transfer to other registers.

@@ -4,7 +4,7 @@ import { extractFeatures, keyType, keyValue, occurrences } from '../compute/text
 import { first } from '../kb/params';
 import { bars, DA, figure, frame, histogram, legend, modeBadge, SA, vline } from '../ui/charts';
 import { h, icon } from '../ui/dom';
-import { resultBanner, staleWrap, type ViewCtx } from './context';
+import { caseLine, resultBanner, staleWrap, type ViewCtx } from './context';
 
 let sortBy: 'frequency' | 'contribution' = 'frequency';
 let showProcessed = true;
@@ -95,7 +95,7 @@ export function renderLinguistic(c: ViewCtx): HTMLElement {
   return h('div', { class: 'view view-linguistic' }, banner,
     staleWrap(c,
       h('div', { class: 'view-toolbar' },
-        h('p', { class: 'muted small' }, `Case: questioned ${cs.qLabel} vs known ${cs.kLabel}${cs.truth ? ` (ground truth: ${cs.truth} author)` : ''}.`),
+        caseLine(c),
         modeBadge(c.cfg.data.mode),
         !simulation && cs.qRaw !== cs.qText ? h('label', { class: 'toggle', 'data-tip': 'Confound control changes the text before features are counted (e.g. topic masking).' },
           h('input', { type: 'checkbox', checked: showProcessed, onchange: () => { showProcessed = !showProcessed; notify(); } }), ' As the system sees it') : null),

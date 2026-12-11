@@ -112,6 +112,7 @@ function data() {
     return h('label', { class: 'btn', 'data-tip': tip }, el, label);
   };
   const testAuthors = result(cfg).r?.split.test ?? [];
+  const authorName = (id: string) => result(cfg).r?.authorNames?.[id] ?? id;
   const empirical = h('section', null,
     h('h3', { class: 'sub-title' }, 'Corpus'),
     h('div', { class: 'segmented' },
@@ -144,8 +145,8 @@ function data() {
       h('button', { class: d.case.source === 'test' ? 'on' : '', onclick: () => setData('Case: from test authors', (x) => { x.case = { source: 'test' }; }) }, 'Two test documents'),
       h('button', { class: d.case.source === 'custom' ? 'on' : '', onclick: () => setData('Case: own texts', (x) => { x.case = { source: 'custom' }; }) }, 'Your own texts')),
     d.case.source === 'test' ? h('div', { class: 'param-grid' },
-      h('div', { class: 'param' }, h('label', null, 'Questioned author', h('select', { onchange: (e: Event) => setData('Case: questioned author', (x) => { x.case.questionedAuthor = (e.target as HTMLSelectElement).value; }) }, testAuthors.map((a) => h('option', { value: a, selected: a === (d.case.questionedAuthor ?? testAuthors[0]) }, a))))),
-      h('div', { class: 'param' }, h('label', null, 'Known author', h('select', { onchange: (e: Event) => setData('Case: known author', (x) => { x.case.knownAuthor = (e.target as HTMLSelectElement).value; }) }, testAuthors.map((a) => h('option', { value: a, selected: a === (d.case.knownAuthor ?? d.case.questionedAuthor ?? testAuthors[0]) }, a))))),
+      h('div', { class: 'param' }, h('label', null, 'Questioned author', h('select', { onchange: (e: Event) => setData('Case: questioned author', (x) => { x.case.questionedAuthor = (e.target as HTMLSelectElement).value; }) }, testAuthors.map((a) => h('option', { value: a, selected: a === (d.case.questionedAuthor ?? testAuthors[0]) }, authorName(a)))))),
+      h('div', { class: 'param' }, h('label', null, 'Known author', h('select', { onchange: (e: Event) => setData('Case: known author', (x) => { x.case.knownAuthor = (e.target as HTMLSelectElement).value; }) }, testAuthors.map((a) => h('option', { value: a, selected: a === (d.case.knownAuthor ?? d.case.questionedAuthor ?? testAuthors[0]) }, authorName(a)))))),
       num('Questioned document', (d.case.questionedDoc ?? 1) + 1, 1, 20, 1, (v) => setData('Case: questioned document', (x) => { x.case.questionedDoc = v - 1; }), 'Document number within the author'),
       num('Known document', (d.case.knownDoc ?? 0) + 1, 1, 20, 1, (v) => setData('Case: known document', (x) => { x.case.knownDoc = v - 1; }), 'Document number within the author'),
       testAuthors.length ? null : h('p', { class: 'small muted' }, 'Run the system once to list the test authors.')) :

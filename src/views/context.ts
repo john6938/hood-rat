@@ -41,3 +41,21 @@ export function resultBanner(c: ViewCtx): HTMLElement | null {
 
 /** Wrapper that greys out stale content. */
 export const staleWrap = (c: ViewCtx, ...children: (Node | null)[]) => h('div', { class: c.current ? '' : 'is-stale', 'aria-hidden': c.current ? null : 'false' }, children);
+
+/**
+ * The case in plain words: which document of which author plays the questioned and the known text.
+ * Author names carry a tooltip with the corpus identifier.
+ */
+export function caseLine(c: ViewCtx, opts: { lead?: string } = {}): HTMLElement | null {
+  const cs = c.r?.case;
+  if (!cs) return null;
+  const lead = h('strong', null, opts.lead ?? 'Case: ');
+  if (cs.source === 'custom' || !cs.q || !cs.k) return h('p', { class: 'small case-line' }, lead, 'your own questioned and known texts (pasted in Data). The true answer is unknown.');
+  const corpus = c.cfg.data.mode === 'simulation' ? 'synthetic author' : c.cfg.data.corpus === 'enron' ? 'Enron author' : 'author';
+  const who = (a: { author: string; name: string }) => h('span', { class: 'author-name', tabindex: '0', 'data-tip': c.cfg.data.corpus === 'enron' && c.cfg.data.mode === 'empirical' ? `Enron mailbox “${a.author}”. Documents are numbered in date order; each is about 500 words of this person’s sent email, joined together.` : `Author id “${a.author}”` }, a.name);
+  const same = cs.truth === 'same';
+  return h('p', { class: 'small case-line' }, lead,
+    'questioned text = document ', String(cs.q.doc), ` of ${corpus} `, who(cs.q), '; known text = document ', String(cs.k.doc), ' of ',
+    same ? 'the same author' : [`${corpus} `, who(cs.k)], '. ',
+    h('span', { class: 'muted' }, `Both come from the test set, so the true answer is known (${same ? 'same' : 'different'} author). Change the case in Data.`));
+}

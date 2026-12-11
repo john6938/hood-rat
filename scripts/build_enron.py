@@ -15,7 +15,8 @@ Procedure (documented in docs/corpus.md; every step is recorded in the output's 
  5. Mask email addresses, URLs and telephone numbers.
  6. Sort each author's emails by date, join them, and cut the stream into
     consecutive documents of exactly DOC_WORDS whitespace-delimited words.
- 7. Keep authors with at least MIN_DOCS documents; if an author has more than
+ 7. Keep authors with at least MIN_DOCS documents (each with a display name from the
+   X-From header of their own emails); if an author has more than
     MAX_DOCS, keep MAX_DOCS documents evenly spaced across time.
 The train/calibration/test split is NOT made here: the app makes it by author,
 from a recorded random seed, so that users can see and change it.
@@ -70,8 +71,24 @@ def mask(text: str) -> str:
     return PHONE_RE.sub("[PHONE]", text)
 
 
+def display_name(x_from: str) -> str | None:
+    """'Ward, Kim S. </O=ENRON/...>' or 'Kim S Ward' -> 'Kim Ward'; 'Baughman Jr., Don' -> 'Don Baughman Jr.'; None for bare addresses."""
+    x = re.sub(r"<[^>]*>|\([^)]*\)", "", x_from).replace('"', "").strip()
+    if not x or "@" in x:
+        return None
+    if "," in x:
+        last, first = x.split(",", 1)
+        x = f"{first.strip()} {last.strip()}"
+    words = [w for w in x.split() if not re.fullmatch(r"[A-Za-z]\.?", w)]  # drop middle initials only
+    if len(words) < 2:
+        return None
+    name = " ".join(words)  # keeps "St. Clair", "Jr.", "III"
+    return name.title() if name.isupper() or name.islower() else name
+
+
 def main(src: str, dst: str) -> None:
     raw = defaultdict(list)  # user -> [(timestamp, from, text)]
+    names = defaultdict(Counter)  # user -> {(from address, X-From display name): count}
     with tarfile.open(src, "r:gz") as tf:
         for m in tf:
             if not m.isfile():
@@ -84,7 +101,9 @@ def main(src: str, dst: str) -> None:
                 ts = email.utils.parsedate_to_datetime(msg.get("Date")).timestamp()
             except Exception:
                 ts = 0.0
-            raw[parts[1]].append((ts, (msg.get("From") or "").strip().lower(), own_text(body_text(msg))))
+            frm = (msg.get("From") or "").strip().lower()
+            raw[parts[1]].append((ts, frm, own_text(body_text(msg))))
+            names[parts[1]][(frm, display_name(msg.get("X-From") or ""))] += 1
 
     authors, stats = [], Counter()
     for user in sorted(raw):
@@ -115,7 +134,9 @@ def main(src: str, dst: str) -> None:
         if len(docs) > MAX_DOCS:
             step = len(docs) / MAX_DOCS
             docs = [docs[int(i * step)] for i in range(MAX_DOCS)]
-        authors.append({"id": user, "emails": len(emails), "docs": docs})
+        # Display name: the most common X-From name on the owner's own emails (the id is the CMU mailbox name).
+        own = Counter({n: k for (f, n), k in names[user].items() if f == owner and n})
+        authors.append({"id": user, "name": own.most_common(1)[0][0] if own else user, "emails": len(emails), "docs": docs})
 
     meta = {
         "id": "enron",

@@ -75,8 +75,11 @@ export function equationsLatex(cfg: Config): string {
 }
 
 export function resultsCsv(r: ExperimentResult): string {
-  const rows = ['set,truth,author_a,author_b,input,log10_lr'];
-  r.test.ssLog10.forEach((v, i) => rows.push(`test,same,${r.authors[r.test.ssAuthor[i]]},,${r.test.ssIn[i]},${v}`));
-  r.test.dsLog10.forEach((v, i) => rows.push(`test,different,${r.authors[r.test.dsA[i]]},${r.authors[r.test.dsB[i]]},${r.test.dsIn[i]},${v}`));
+  const rows = ['set,truth,author_a,name_a,author_b,name_b,input,log10_lr'];
+  const who = (i: number) => { const id = r.authors[i]; return `${csv(id)},${csv(r.authorNames?.[id] ?? id)}`; };
+  r.test.ssLog10.forEach((v, i) => rows.push(`test,same,${who(r.test.ssAuthor[i])},,,${r.test.ssIn[i]},${v}`));
+  r.test.dsLog10.forEach((v, i) => rows.push(`test,different,${who(r.test.dsA[i])},${who(r.test.dsB[i])},${r.test.dsIn[i]},${v}`));
   return rows.join('\n');
 }
+
+const csv = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);

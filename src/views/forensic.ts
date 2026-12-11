@@ -6,7 +6,7 @@ import { first, has, param } from '../kb/params';
 import { REFERENCES } from '../kb/references';
 import { modeBadge } from '../ui/charts';
 import { fmt, fmtInt, fmtLR, h, icon, s } from '../ui/dom';
-import { resultBanner, staleWrap, type ViewCtx } from './context';
+import { caseLine, resultBanner, staleWrap, type ViewCtx } from './context';
 
 let priorN = 1000;
 
@@ -50,7 +50,7 @@ export function renderForensic(c: ViewCtx): HTMLElement {
   return h('div', { class: 'view view-forensic' },
     illustrative ? null : resultBanner(c),
     staleWrap(illustrative ? { ...c, current: true } : c,
-      h('div', { class: 'view-toolbar' }, h('p', { class: 'muted small' }, illustrative ? 'An invented LR of 30 shows how a result is read.' : `Case: questioned ${cs!.qLabel} vs known ${cs!.kLabel}.`), modeBadge(badge)),
+      h('div', { class: 'view-toolbar' }, h('p', { class: 'muted small' }, illustrative ? 'An invented LR of 30 shows how a result is read.' : null), illustrative ? null : caseLine(c), modeBadge(badge)),
       props,
       h('section', { class: 'card lr-card' },
         h('h3', null, 'Strength of evidence'),
@@ -60,7 +60,7 @@ export function renderForensic(c: ViewCtx): HTMLElement {
           : `The evidence is about ${fmtLR(-l10)} times more probable if Hd is true than if Hp is true.`),
         scale,
         showVerbal ? h('p', { class: 'verbal' }, h('span', { class: 'tag' }, 'ENFSI verbal scale'), ' ', v.sentence) : null,
-        !illustrative && cs?.truth ? h('p', { class: 'small muted' }, `Teaching note: this pair was drawn from the test authors, so the truth is known — ${cs.truth} author. In casework it is not.`) : null),
+        !illustrative && cs?.truth ? h('p', { class: 'small muted' }, `Teaching note: this pair was drawn from the test authors, so the truth is known (${cs.truth} author). In casework it is not.`) : null),
       h('section', { class: 'card warn-card' },
         h('h3', null, icon('warn', 16), ' What this does not say'),
         h('ul', null,

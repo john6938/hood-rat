@@ -16,7 +16,8 @@ import { first, has, param } from '../kb/params';
 import { generatePipeline, nodeSignature } from '../pipeline/generate';
 import { simulateCorpus } from './simulate';
 
-export interface TextAuthor { id: string; docs: string[] }
+/** `id` is the stable key (saved in configurations); `name` is shown to users (defaults to the id). */
+export interface TextAuthor { id: string; name?: string; docs: string[] }
 export interface Dataset { id: string; name: string; authors: TextAuthor[] }
 
 export interface PairSet {
@@ -42,6 +43,10 @@ export interface CaseResult {
   key: string;
   qLabel: string;
   kLabel: string;
+  /** Where the case texts came from: two test-set documents (with authors and 1-based document numbers) or texts supplied by the user. */
+  source: 'test' | 'custom';
+  q?: { author: string; name: string; doc: number };
+  k?: { author: string; name: string; doc: number };
   truth?: 'same' | 'different';
   /** Processed texts (after confound control) and raw texts, when the data are texts. */
   qText?: string; kText?: string; qRaw?: string; kRaw?: string;
@@ -63,6 +68,8 @@ export interface ExperimentResult {
   split: { train: string[]; cal: string[]; test: string[] };
   /** All author ids, indexed as in the pair records. */
   authors: string[];
+  /** Display names by author id (equal to the id when the corpus has no names). */
+  authorNames: Record<string, string>;
   docsPerSet: { train: number; cal: number; test: number };
   vocab: Vocabulary;
   transform: { kind: Representation; idf?: number[]; mean?: number[]; sd?: number[] };
@@ -138,6 +145,8 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
 
   // ---------------------------------------------------------------- data and split
   progress(0.02, 'Splitting authors');
+  const authorNames: Record<string, string> = {};
+  const nameOf = (id: string) => authorNames[id] ?? id;
   let authorIds: string[], textDocs: { author: number; text: string }[] = [], synthDocs: { author: number; fc: FeatureCounts }[] = [];
   if (simulation) {
     const sim = simulateCorpus(c.data.simulation, c.data.seed);
@@ -146,6 +155,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   } else {
     if (!data) throw new Error('No corpus loaded.');
     authorIds = data.authors.map((a) => a.id);
+    data.authors.forEach((a) => { if (a.name) authorNames[a.id] = a.name; });
     data.authors.forEach((a, i) => a.docs.forEach((text) => textDocs.push({ author: i, text })));
   }
   const sp = splitAuthors(authorIds.length, c.data.split, c.data.seed);
@@ -259,7 +269,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
   progress(0.97, 'Evaluating the case');
   let caseResult: CaseResult | undefined;
   try {
-    let q: Doc, k: Doc, qLabel: string, kLabel: string, truth: CaseResult['truth'];
+    let q: Doc, k: Doc, qLabel: string, kLabel: string, truth: CaseResult['truth'], qInfo: CaseResult['q'] = undefined, kInfo: CaseResult['k'] = undefined;
     if (c.data.case.source === 'custom') {
       if (simulation || !customCase) throw new Error('No case texts supplied.');
       q = { author: -1, raw: customCase.q, text: process(customCase.q), fc: extractFeatures(process(customCase.q), spec) };
@@ -274,7 +284,8 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
       let ki = Math.min(c.data.case.knownDoc ?? 0, kDocs.length - 1);
       if (qa === ka && ki === qi) ki = qi === 0 ? 1 : 0;
       q = qDocs[qi]; k = kDocs[ki];
-      qLabel = `${qa} · document ${qi + 1}`; kLabel = `${ka} · document ${ki + 1}`; truth = qa === ka ? 'same' : 'different';
+      qLabel = `${nameOf(qa)} · document ${qi + 1}`; kLabel = `${nameOf(ka)} · document ${ki + 1}`; truth = qa === ka ? 'same' : 'different';
+      qInfo = { author: qa, name: nameOf(qa), doc: qi + 1 }; kInfo = { author: ka, name: nameOf(ka), doc: ki + 1 };
     }
     const m = countMatrix([k.fc, q.fc], vocab);
     const [kv, qv] = m.rows.map((r, i) => applyTransform(tf, r, m.denom[i]));
@@ -283,7 +294,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     if (useS) score = SCORE_FUNCTIONS[sFn!].fn(qv, kv);
     if (arch === 'hybrid') { x1 = unc!; x2 = score; } else x1 = useF ? unc! : score!;
     caseResult = {
-      key: caseKey(c), qLabel, kLabel, truth, qText: q.text, kText: k.text, qRaw: q.raw, kRaw: k.raw,
+      key: caseKey(c), qLabel, kLabel, truth, source: c.data.case.source, q: qInfo, k: kInfo, qText: q.text, kText: k.text, qRaw: q.raw, kRaw: k.raw,
       qCounts: Array.from(m.rows[1]), kCounts: Array.from(m.rows[0]), qUnits: Array.from(m.denom[1]), kUnits: Array.from(m.denom[0]),
       qVec: Array.from(qv), kVec: Array.from(kv), score, uncalibratedLnLR: unc, poissonTerms: terms && Array.from(terms),
       log10LR: clamp(toLn(x1, x2) / LN10),
@@ -299,6 +310,7 @@ export function runExperiment(c: Config, data: Dataset | null, progress: Progres
     datasetName: simulation ? 'Synthetic corpus' : data!.name,
     split: { train: sp.train.map((a) => authorIds[a]), cal: sp.cal.map((a) => authorIds[a]), test: sp.test.map((a) => authorIds[a]) },
     authors: authorIds,
+    authorNames: Object.fromEntries(authorIds.map((id) => [id, nameOf(id)])),
     docsPerSet: { train: trainDocs.length, cal: calDocs.length, test: testDocs.length },
     vocab,
     transform: { kind: tf.kind, idf: tf.idf && Array.from(tf.idf), mean: tf.mean && Array.from(tf.mean), sd: tf.sd && Array.from(tf.sd) },

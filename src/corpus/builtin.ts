@@ -11,8 +11,8 @@ export function loadBuiltinCorpus(): Promise<Dataset | null> {
   notify();
   inflight = fetch(`${import.meta.env.BASE_URL}corpus/enron.json`)
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-    .then((j: { meta: Record<string, unknown>; authors: { id: string; docs: string[] }[] }) => {
-      const data: Dataset = { id: 'enron', name: 'Enron sent email (built-in)', authors: j.authors.map((a) => ({ id: a.id, docs: a.docs })) };
+    .then((j: { meta: Record<string, unknown>; authors: { id: string; name?: string; docs: string[] }[] }) => {
+      const data: Dataset = { id: 'enron', name: 'Enron sent email (built-in)', authors: j.authors.map((a) => ({ id: a.id, name: a.name, docs: a.docs })) };
       state.corpus = { status: 'ready', data, meta: j.meta };
       notify();
       return data;
