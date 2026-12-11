@@ -2,9 +2,10 @@
 import { notify } from '../app/store';
 import { normalPdf } from '../compute/calibrate';
 import { poissonLogPmf } from '../compute/poisson';
-import { first } from '../kb/params';
+import { first, has, param } from '../kb/params';
 import { area, bars, DA, figure, frame, histogram, hline, label, legend, path, SA, vline } from '../ui/charts';
 import { fmt, fmtLR, h, s } from '../ui/dom';
+import { featureLabel } from './linguistic';
 import { resultBanner, staleWrap, type ViewCtx } from './context';
 import { densitiesAt, log10LRAt, range } from './model';
 
@@ -17,7 +18,7 @@ const tyc = { rate: 20, popRate: 20 };
 export function renderStatistical(c: ViewCtx): HTMLElement {
   return h('div', { class: 'view view-stat' },
     c.cfg.data.mode === 'illustrative' ? twoCurvesIllustrative() : empirical(c),
-    typicality());
+    c.cfg.data.mode === 'illustrative' ? typicality() : caseTypicality(c));
 }
 
 function empirical(c: ViewCtx): HTMLElement {
@@ -140,4 +141,55 @@ function typicality(): HTMLElement {
       caption: 'Every cell is a perfect match: the questioned and known texts use one feature at the same rate. The match is strong evidence only when that rate is unusual in the population (far from the diagonal); on the diagonal the rate is typical and LR = 1. No cell supports a different author: with identical rates, the observed count is always at least as probable under the author’s rate as under the population rate. Evidence for a different author comes from features whose rates differ between the texts. Theoretical calculation (Poisson model, 500 words, one feature): it does not use your texts.' }),
     slider('rate', 'Rate in both texts'), slider('popRate', 'Population rate'),
     h('p', { class: 'result-line' }, `Same rate in both texts (${tyc.rate}/1,000), population ${tyc.popRate}/1,000: log₁₀ LR = ${v.toFixed(2)}, LR ≈ ${fmtLR(v)}. ${Math.abs(v) < 0.3 ? 'The match is typical, so it says little.' : 'The match is unusual, so it supports the same-author proposition.'}`));
+}
+
+/**
+ * Similarity and typicality in the case texts: each vocabulary feature is a point at its rate in the
+ * questioned text (x) and the known text (y); colour shows whether a Poisson model of that feature
+ * favours the same author (blue) or a different author (orange), given its population rate.
+ */
+function caseTypicality(c: ViewCtx): HTMLElement | null {
+  const r = c.r, cs = r?.case;
+  if (!r || !cs) return null;
+  const mu = r.population.mu ?? r.population.mean;
+  const shrink = has(c.cfg, 'modelling', 'poisson') ? param<number>(c.cfg, 'modelling', 'poisson.c') : 100;
+  const per = (x: number, n: number) => (n > 0 ? (1000 * x) / n : 0);
+  const feats = r.vocab.keys.map((key, j) => {
+    const m = Math.max(mu[j], 1e-7), lam = (cs.kCounts[j] + shrink * m) / (cs.kUnits[j] + shrink);
+    const term = (cs.qCounts[j] * Math.log(lam / m) - cs.qUnits[j] * (lam - m)) / Math.LN10;
+    return { key, q: per(cs.qCounts[j], cs.qUnits[j]), k: per(cs.kCounts[j], cs.kUnits[j]), pop: 1000 * mu[j], term };
+  }).filter((f) => f.q > 0 || f.k > 0);
+  const shown = [...feats].sort((a, b) => Math.abs(b.term) - Math.abs(a.term)).slice(0, 80);
+  if (!shown.length) return null;
+  const max = Math.max(...shown.flatMap((f) => [f.q, f.k]), 1);
+  const sq = (v: number) => Math.sqrt(v / max); // square-root axes spread out the many rare features
+  const S = 300, L = 46, T = 10, W = L + S + 16, H = T + S + 40;
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart case-typ', role: 'img', 'aria-label': 'Feature rates in the questioned and known texts, coloured by which proposition they support' });
+  const ticks = [0, 1, 5, 20, 50, 100, 200].filter((t) => t <= max);
+  for (const t of ticks) {
+    const p = sq(t) * S;
+    svg.append(s('line', { x1: L + p, x2: L + p, y1: T, y2: T + S, stroke: '#444' }), s('line', { x1: L, x2: L + S, y1: T + S - p, y2: T + S - p, stroke: '#444' }),
+      s('text', { x: L + p, y: T + S + 14, 'text-anchor': 'middle' }, String(t)), s('text', { x: L - 6, y: T + S - p + 4, 'text-anchor': 'end' }, String(t)));
+  }
+  svg.append(s('line', { x1: L, y1: T + S, x2: L + S, y2: T, stroke: '#9a9a9a', 'stroke-dasharray': '3 3' }));
+  const big = Math.max(...shown.map((f) => Math.abs(f.term)), 1e-9);
+  // Many features share the same whole-number counts: a small fixed offset (from the feature's index) keeps their dots visible.
+  const jitter = (i: number, axis: number) => (((i * 7919 + axis * 104729) % 13) - 6) * 0.7;
+  for (const [i, f] of [...shown].reverse().entries()) {
+    const fl = featureLabel(f.key);
+    const tip = `${fl.shown} (${fl.type}): questioned ${fmt(f.q, 1)}, known ${fmt(f.k, 1)}, population ${fmt(f.pop, 1)} per 1,000 → log₁₀ LR contribution ${f.term >= 0 ? '+' : ''}${fmt(f.term, 2)} (${f.term >= 0 ? 'supports same author' : 'supports different author'})`;
+    svg.append(s('circle', { cx: L + sq(f.q) * S + jitter(i, 0), cy: T + S - sq(f.k) * S + jitter(i, 1), r: 3 + 6 * Math.sqrt(Math.abs(f.term) / big), fill: f.term >= 0 ? SA : DA, 'fill-opacity': 0.8, stroke: '#2e2e2e', 'stroke-width': 1.5, 'data-tip': tip }));
+  }
+  svg.append(s('text', { x: L + S / 2, y: H - 6, 'text-anchor': 'middle', class: 'axis-title' }, 'Rate in the questioned text (per 1,000)'),
+    s('text', { x: 12, y: T + S / 2, 'text-anchor': 'middle', class: 'axis-title', transform: `rotate(-90 12 ${T + S / 2})` }, 'Rate in the known text'));
+  const pos = feats.filter((f) => f.term > 0).reduce((a, f) => a + f.term, 0), neg = feats.filter((f) => f.term < 0).reduce((a, f) => a + f.term, 0);
+  const top = (sign: 1 | -1) => [...feats].filter((f) => sign * f.term > 0).sort((a, b) => sign * (b.term - a.term)).slice(0, 3).map((f) => featureLabel(f.key).shown).join(', ');
+  const featureBased = has(c.cfg, 'architecture', 'feature') || has(c.cfg, 'architecture', 'hybrid');
+  return h('div', { class: 'typicality' },
+    figure({ title: 'Similarity and typicality in your texts', badge: c.cfg.data.mode as 'simulation' | 'empirical', chart: svg,
+      legend: legend([{ label: 'supports same author', color: SA }, { label: 'supports different author', color: DA }]),
+      caption: `Each dot is a feature (the ${shown.length} that weigh most; dots are nudged slightly so that features with the same counts do not hide each other). Dots near the dashed diagonal are used at similar rates in both texts; larger dots weigh more. A similar rate supports the same author most when it is unusual in the population; rates that differ support a different author. Contributions from a Poisson model of each feature (pseudo-units c = ${shrink})${featureBased ? '.' : ': the configured system is score-based, so its LR is not built from these, but they show which features make the texts alike or different.'}`,
+      table: { head: ['Feature', 'Questioned /1,000', 'Known /1,000', 'Population /1,000', 'log10 LR contribution'], rows: shown.map((f) => [featureLabel(f.key).shown, f.q, f.k, f.pop, f.term]) },
+      file: 'case-typicality' }),
+    h('p', { class: 'result-line' }, `In total, features supporting the same author add ${fmt(pos, 2)} to log₁₀ LR (most: ${top(1) || 'none'}); features supporting a different author subtract ${fmt(-neg, 2)} (most: ${top(-1) || 'none'}).${featureBased && has(c.cfg, 'modelling', 'poisson') ? ` Net ${fmt(pos + neg, 2)}: the uncalibrated Poisson log₁₀ LR, before calibration.` : ''}`));
 }
